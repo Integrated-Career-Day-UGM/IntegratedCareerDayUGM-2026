@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MomentsGallery from '../features/gallery/MomentsGallery';
+import { getGalleryDays } from '../features/gallery/data';
+
+// Server-side env read: the bucket base URL never ships unless it is used to
+// compose image URLs for this page. Empty → site-origin keys (skeletons for now).
+const days = getGalleryDays(import.meta.env.R2_PUBLIC_BASE_URL);
+
+// One or more YouTube IDs for the Rekap carousel, comma/space separated.
+const recapVideoIds = (import.meta.env.PUBLIC_FEATURED_VIDEO_ID ?? '')
+  .split(/[\s,]+/)
+  .filter(Boolean);
+---
+
+<BaseLayout
+  title="Moments | Integrated Career Day 2026"
+  description="Galeri momen Integrated Career Day 2026 — hari 1 dan hari 2, plus video rekap acara."
+  canonicalPath="/gallery"
+  robots="index, follow, max-image-preview:large"
+  openGraph
+  siteName="UGM Integrated Career Days"
+>
+  <main class="moments-page">
+    <MomentsGallery client:load days={days} recapVideoIds={recapVideoIds} />
+  </main>
+</BaseLayout>

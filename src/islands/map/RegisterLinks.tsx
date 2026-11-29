@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { useMapStore } from '../../stores/mapStore';
 import { booths, companyPosters, getCompany, ui } from '../../lib/data';
 import RegisterCtas from '../../components/map/RegisterCtas';
 import PosterFolder from '../../components/map/PosterFolder';
 import PosterGalleryModal from '../../components/map/PosterGalleryModal';
+import { Tooltip } from '../../components/ui/tooltip';
 import type { PosterInfo } from '../../types/map';
 
 const shuffle = <T,>(items: T[]) => {
@@ -19,6 +21,7 @@ const shuffle = <T,>(items: T[]) => {
 export default function RegisterLinks() {
   const setSidebarTab = useMapStore((s) => s.setSidebarTab);
   const selectBooth = useMapStore((s) => s.selectBooth);
+  const setAlurModalOpen = useMapStore((s) => s.setAlurModalOpen);
   const [galleryCompanyId, setGalleryCompanyId] = useState<string | null>(null);
 
   const companyCovers = useMemo<PosterInfo[]>(() => {
@@ -58,25 +61,27 @@ export default function RegisterLinks() {
 
   return (
     <div
-      className="w-[330px] max-w-[calc(100vw-2rem)]"
+      className="w-[330px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <PosterFolder
-        className="mb-3"
-        hint="Open in Info"
-        onOpenInfo={() => openInfoAt('company-directory')}
-      />
-      <PosterFolder
-        className="mb-3"
-        items={folders}
-        title={ui.posters.companyTitle}
-        hint="Open in Info"
-        onOpenInfo={() => openInfoAt('company-directory')}
-        onOpen={(poster) => {
-          if (poster.companyId) setGalleryCompanyId(poster.companyId);
-        }}
-      />
+      <div className="mx-auto w-full" style={{ zoom: 0.8 }}>
+        <PosterFolder
+          className="mb-3"
+          hint="Open in Info"
+          onOpenInfo={() => openInfoAt('company-directory')}
+        />
+        <PosterFolder
+          className="mb-3"
+          items={folders}
+          title={ui.posters.companyTitle}
+          hint="Open in Info"
+          onOpenInfo={() => openInfoAt('company-directory')}
+          onOpen={(poster) => {
+            if (poster.companyId) setGalleryCompanyId(poster.companyId);
+          }}
+        />
+      </div>
       <div className="relative mx-auto mt-1 aspect-[713/410] w-[252px] max-w-full origin-center -rotate-1 scale-[0.85]">
         {/* Desktop-only registration container art (paper + grid + clip). */}
         <img
@@ -88,6 +93,21 @@ export default function RegisterLinks() {
         />
         <div className="relative z-10 flex h-full flex-col justify-center px-5">
           <RegisterCtas bare />
+          <Tooltip
+            content="Lihat alur pendaftaran"
+            side="left"
+            sideOffset={10}
+            contentClassName="z-[120]"
+          >
+            <button
+              type="button"
+              onClick={() => setAlurModalOpen(true)}
+              className="mt-2 inline-flex items-center gap-1 self-start text-[11px] font-semibold text-[#1d4ed8] underline decoration-[#1d4ed8] decoration-2 underline-offset-4 transition-colors hover:text-[#1e40af] hover:decoration-[#1e40af]"
+            >
+              Cara Daftar
+              <ArrowUpRight size={12} strokeWidth={2.4} />
+            </button>
+          </Tooltip>
         </div>
       </div>
 

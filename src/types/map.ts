@@ -246,6 +246,14 @@ export type UiStrings = {
       string,
       { heading: string; headline?: string; subline?: string; body: string; items?: string[]; note?: string }
     >;
+    /** Day-1 attendance block (empty/absent = hidden). */
+    attendance?: {
+      heading: string;
+      unit: string;
+      rows: { label: string; value: string }[];
+    };
+    /** Link to the moments gallery page. */
+    gallery?: { heading: string; label: string };
   };
   map: Record<string, string>;
   posters: Record<string, string>;

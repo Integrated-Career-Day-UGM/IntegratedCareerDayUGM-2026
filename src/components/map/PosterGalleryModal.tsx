@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Download, MapPin, X } from 'lucide-react';
 import { CategoryTag } from './CompanyProfileBlocks';
+import CtaBar from './CtaBar';
 import { surfaceClasses } from '../../lib/surface-classes';
 import { cn } from '../../lib/utils/cn';
 import { downloadFullPoster } from '../../lib/posters/downloadPoster';
@@ -28,6 +29,8 @@ type Props = {
   portrait?: boolean;
   /** Hide the download action (e.g. the schedule carousel). Default: shown. */
   showDownload?: boolean;
+  /** Extra CTAs rendered above the download action (e.g. registration links). */
+  actions?: { label: string; href: string }[];
 };
 
 function Thumbnails({
@@ -117,6 +120,7 @@ export default function PosterGalleryModal({
   onClose,
   portrait: portraitOverride,
   showDownload = true,
+  actions,
 }: Props) {
   const [current, setCurrent] = useState(index);
   const [dragging, setDragging] = useState(false);
@@ -214,6 +218,9 @@ export default function PosterGalleryModal({
       )}
 
       <div className="order-1 mt-0 flex flex-col gap-2 md:order-3 md:mt-auto">
+        {actions?.map((action) => (
+          <CtaBar key={action.href} href={action.href} label={action.label} />
+        ))}
         {onOpenBooth && (
           <button
             type="button"

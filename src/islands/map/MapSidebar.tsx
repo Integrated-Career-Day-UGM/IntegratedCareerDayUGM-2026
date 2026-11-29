@@ -4,7 +4,6 @@ import {
   Bookmark,
   BarChart3,
   Info,
-  CircleHelp,
 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
@@ -156,71 +155,81 @@ export default function MapSidebar() {
             const Icon = item.icon;
             const active = sidebarTab === item.id;
             return (
-              <button
+              <Tooltip
                 key={item.id}
-                type="button"
-                ref={(el) => hover.registerItem(i, el)}
-                onFocus={() => hover.setActiveIndex(i)}
-                onClick={() => {
-                  if (item.id === 'home') {
-                    // Home is the "first state": leave a booth detail and
-                    // clear any search query/facets so the card is not left
-                    // behind.
-                    selectBooth(null);
-                    selectFacility(null);
-                    setSearchQuery('');
-                    clearSearchFilters();
-                  }
-                  if (item.id === 'search') {
-                    // Search is a view switch, not just a tab tint.
-                    window.dispatchEvent(new CustomEvent('icd:focus-search'));
-                  }
-                  setSidebarTab(item.id);
-                }}
-                className={`relative flex size-10 items-center justify-center ${
-                  active ? 'text-white' : 'text-ink-muted'
-                }`}
-                aria-label={ui.tabs[item.id]}
-                aria-current={active ? 'page' : undefined}
+                content={ui.tabs[item.id]}
+                side="right"
+                sideOffset={10}
+                contentClassName="z-[120]"
               >
-                {active && (
-                  <motion.span
-                    layoutId="rail-active-pill"
-                    className="absolute inset-0 bg-[var(--accent-pink)]"
-                    transition={spring.moderate}
-                  />
-                )}
-                <Icon className="relative z-10" size={18} strokeWidth={active ? 2 : 1.6} />
-              </button>
+                <button
+                  type="button"
+                  ref={(el) => hover.registerItem(i, el)}
+                  onFocus={() => hover.setActiveIndex(i)}
+                  onClick={() => {
+                    if (item.id === 'home') {
+                      // Home is the "first state": leave a booth detail and
+                      // clear any search query/facets so the card is not left
+                      // behind.
+                      selectBooth(null);
+                      selectFacility(null);
+                      setSearchQuery('');
+                      clearSearchFilters();
+                    }
+                    if (item.id === 'search') {
+                      // Search is a view switch, not just a tab tint.
+                      window.dispatchEvent(new CustomEvent('icd:focus-search'));
+                    }
+                    setSidebarTab(item.id);
+                  }}
+                  className={`relative flex size-10 items-center justify-center ${
+                    active ? 'text-white' : 'text-ink-muted'
+                  }`}
+                  aria-label={ui.tabs[item.id]}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="rail-active-pill"
+                      className="absolute inset-0 bg-[var(--accent-pink)]"
+                      transition={spring.moderate}
+                    />
+                  )}
+                  <Icon className="relative z-10" size={18} strokeWidth={active ? 2 : 1.6} />
+                </button>
+              </Tooltip>
             );
           })}
 
-          <button
-            type="button"
-            ref={(el) => hover.registerItem(infoIndex, el)}
-            onFocus={() => hover.setActiveIndex(infoIndex)}
-            onClick={() => setSidebarTab('info')}
-            className={`relative flex size-10 items-center justify-center ${
-              sidebarTab === 'info' ? 'text-white' : 'text-ink-muted'
-            }`}
-            aria-label={ui.tabs.info}
-            aria-current={sidebarTab === 'info' ? 'page' : undefined}
+          <Tooltip
+            content={ui.tabs.info}
+            side="right"
+            sideOffset={10}
+            contentClassName="z-[120]"
           >
-            {sidebarTab === 'info' && (
-              <motion.span
-                layoutId="rail-active-pill"
-                className="absolute inset-0 bg-[var(--accent-pink)]"
-                transition={spring.moderate}
-              />
-            )}
-            <span className="relative z-10">
-              {sidebarTab === 'info' ? (
-                <Info size={18} strokeWidth={2} />
-              ) : (
-                <CircleHelp size={18} strokeWidth={1.6} />
+            <button
+              type="button"
+              ref={(el) => hover.registerItem(infoIndex, el)}
+              onFocus={() => hover.setActiveIndex(infoIndex)}
+              onClick={() => setSidebarTab('info')}
+              className={`relative flex size-10 items-center justify-center ${
+                sidebarTab === 'info' ? 'text-white' : 'text-ink-muted'
+              }`}
+              aria-label={ui.tabs.info}
+              aria-current={sidebarTab === 'info' ? 'page' : undefined}
+            >
+              {sidebarTab === 'info' && (
+                <motion.span
+                  layoutId="rail-active-pill"
+                  className="absolute inset-0 bg-[var(--accent-pink)]"
+                  transition={spring.moderate}
+                />
               )}
-            </span>
-          </button>
+              <span className="relative z-10">
+                <Info size={18} strokeWidth={sidebarTab === 'info' ? 2 : 1.6} />
+              </span>
+            </button>
+          </Tooltip>
         </nav>
 
       {/* Main sidebar content */}

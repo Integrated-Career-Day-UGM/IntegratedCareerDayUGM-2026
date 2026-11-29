@@ -23,6 +23,7 @@ import { booths } from '../../lib/data';
 import { useMapStore } from '../../stores/mapStore';
 import { progress } from '../../lib/matching/candidate';
 import { loadCorpus, runMatching } from '../../lib/matching/client';
+import { trackMatchingCompletion } from '../../lib/analytics/jobMatcherSidecar';
 import type {
   Answers,
   Axis,
@@ -249,16 +250,23 @@ const ResultsView = memo(function ResultsView({
   const reduceMotion = useReducedMotion() ?? false;
   const [activeIndex, setActiveIndex] = useState(0);
   const top = result.cards[0];
-  const top3 = result.cards.slice(0, 3);
+  const top3 = useMemo(() => result.cards.slice(0, 3), [result]);
   const active = top3[activeIndex] ?? top;
-  const radarSeries = top3.map((card, index) => {
-    const role = corpus.roles.find((item) => item.id === card.id);
-    return {
-      id: card.id,
-      values: AXES.map((axis) => role?.ax[axis] ?? 1),
-      color: RADAR_COLORS[index] ?? '#a1a1aa',
-    };
-  });
+  // Index the corpus once per corpus identity so re-renders (tab switches,
+  // hover, resize) don't re-scan corpus.roles for every radar series.
+  const rolesById = useMemo(
+    () => new Map(corpus.roles.map((role) => [role.id, role])),
+    [corpus],
+  );
+  const radarSeries = useMemo(
+    () =>
+      top3.map((card, index) => ({
+        id: card.id,
+        values: AXES.map((axis) => rolesById.get(card.id)?.ax[axis] ?? 1),
+        color: RADAR_COLORS[index] ?? '#a1a1aa',
+      })),
+    [top3, rolesById],
+  );
 
   useEffect(() => {
     setActiveIndex(0);
@@ -613,6 +621,12 @@ export default function MatchingModal() {
   const openerRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const quizScrollRef = useRef<HTMLDivElement>(null);
+  const sessionIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : String(Date.now()),
+  );
+  const startedAtRef = useRef<number>(Date.now());
 
   const progressInfo = useMemo(
     () => (corpus ? progress(answers, corpus.questions) : null),
@@ -626,6 +640,12 @@ export default function MatchingModal() {
     try {
       const next = await runMatching(nextAnswers);
       setResult(next);
+      trackMatchingCompletion({
+        sessionId: sessionIdRef.current,
+        answers: nextAnswers,
+        result: next,
+        durationMs: Date.now() - startedAtRef.current,
+      });
     } catch (error) {
       console.error('[matching] run failed', error);
       setRunError(true);
@@ -809,7 +829,6 @@ export default function MatchingModal() {
   if (!open) return null;
 
   const question = corpus?.questions[step];
-  const answered = progressInfo?.answered ?? 0;
   const total = corpus?.questions.length ?? 12;
   const last = corpus ? step === corpus.questions.length - 1 : false;
   const skipOption = question?.opts.find((option) => option.v === null);
@@ -918,11 +937,11 @@ export default function MatchingModal() {
                 {/* Index + segmented stepper */}
                 <div className="shrink-0 border-b border-line px-3 pb-2.5 pt-2 text-center">
                   <div className="font-heading text-[0.875rem] font-bold tabular-nums text-white">
-                    {answered} / {total}
+                    {step + 1} / {total}
                   </div>
                   <div
                     role="progressbar"
-                    aria-valuenow={answered}
+                    aria-valuenow={step + 1}
                     aria-valuemin={0}
                     aria-valuemax={total}
                     aria-label="Progres kuis"
@@ -933,7 +952,7 @@ export default function MatchingModal() {
                         key={index}
                         className={cn(
                           'h-1 flex-1',
-                          index < answered ? 'bg-[var(--accent-pink)]' : 'bg-[#26262b]',
+                          index <= step ? 'bg-[var(--accent-pink)]' : 'bg-[#26262b]',
                         )}
                       />
                     ))}

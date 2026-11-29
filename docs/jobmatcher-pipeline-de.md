@@ -1,8 +1,10 @@
 # Execution Plan & Data Engineering Spec: Job Matcher Interactive Analytics Pipeline
 
-**Location:** `docs/jobmatcher-pipeline-de.md`  
-**Status:** Planned / Architecture Blueprint (Sidecar Zero-Backend + One Big Table Pattern)  
-**Budget / Cost Model:** 100% Free Tier ($0) — Cloudflare Pipelines + Cloudflare R2 + MotherDuck Free Lite + Preset / Superset (Manual Setup, Zero Terraform)
+**Location:** `docs/jobmatcher-pipeline-de.md`
+**Status:** Revised v2 — Worker direct-to-R2 (no queue), no Cloudflare Pipelines/Basin
+**Budget / Cost Model:** 100% Free Tier ($0) — Cloudflare Worker + Cloudflare R2 + MotherDuck Free Lite + Preset / Superset (Manual Setup, Zero Terraform)
+
+> **Revision note (v2):** The Cloudflare Basin / Stream Pipeline sink is removed. The ingest edge is now a single **Cloudflare Worker** that validates the event and writes **one JSON object per event directly to R2** (no Cloudflare Queues, no micro-batching sink). MotherDuck reads the raw JSON lake and exposes the same `mart_jobfair` view; Preset stays unchanged.
 
 ---
 
@@ -16,15 +18,19 @@ Dokumen ini mendefinisikan rencana eksekusi Data Engineering untuk mengalirkan d
    - Logika scoring (`src/lib/matching/scorer.ts`, `candidate.ts`, `client.ts`), quiz state, dan `sessionStorage` di `MatchingModal.tsx` tetap utuh.
 2. **Reuse Existing Analytics Stub (`src/lib/analytics.ts`) Tanpa Build dari Nol:**
    - Memanfaatkan infrastruktur telemetry yang sudah ada di repo: offline queue `localStorage`, fallback `navigator.sendBeacon` + `fetch(..., { keepalive: true })`, serta lifecycle flush (`pagehide`, `visibilitychange`).
-   - Sidecar hanya menambahkan tipe event `'matching.completed'` dan fungsi helper pembuat payload canonical.
-3. **One Big Table (OBT) di MotherDuck (No Star-Schema Joins):**
-   - MotherDuck berbasis DuckDB yang merupakan **columnar vectorized engine**. Pada columnar OLAP dan kuota hemat compute (10 jam free tier), pola **One Big Table (OBT) denormalized** jauh lebih optimal, cepat, dan hemat compute dibandingkan Star Schema yang membutuhkan runtime join antar tabel fakta & dimensi.
+   - Endpoint diarahkan ke Worker lewat `PUBLIC_ANALYTICS_ENDPOINT` — tidak ada perubahan pada transport.
+3. **Worker Langsung Tulis ke R2 (Tanpa Queue, Tanpa Pipeline):**
+   - Volume event event-day berada di kisaran ribuan, jadi satu `PUT` per event ke R2 masih jauh di bawah free tier (1M Class A ops/bulan).
+   - Tidak ada consumer, batching window, atau lag pipeline yang perlu dioperasikan. Retry aman karena key objek deterministik dari `event_id` (retry = overwrite, bukan duplikat).
+   - Trade-off yang diterima: banyak objek kecil di lake. Ini masih nyaman dibaca DuckDB pada skala event (lihat §4.2 catatan kompaksi).
+4. **One Big Table (OBT) di MotherDuck (No Star-Schema Joins):**
+   - MotherDuck berbasis DuckDB yang merupakan **columnar vectorized engine**. Pada kuota hemat compute (10 jam free tier), pola **One Big Table (OBT) denormalized** jauh lebih optimal dibanding Star Schema.
    - 1 Single View `mart_jobfair` bertindak sebagai *Single Source of Truth*, DQ gate, deduplikator, dan tabel analitik siap query.
-4. **Strict Non-PII & Privacy-by-Design:**
-   - Zero-PII: Dilarang keras mengirim nama, email, nomor HP, IP mentah, atau info identitas.
-   - Identitas anonim: Menggunakan `player_id` random UUID dan deterministik key `event_id` (`${session_id}_${answerFingerprint}`) via synchronous FNV-1a.
-5. **No Terraform / Manual Cloud Setup:**
-   - Konfigurasi Cloudflare Pipelines, R2, MotherDuck, dan Preset dilakukan secara manual melalui Web UI masing-masing provider tanpa boilerplate IaC/Terraform.
+5. **Strict Non-PII & Privacy-by-Design:**
+   - Zero-PII: Dilarang keras mengirim nama, email, nomor HP, IP mentah, atau info identitas. Worker hanya meneruskan field yang di-whitelist.
+   - Identitas anonim: `player_id` random UUID dan deterministik key `event_id` (`${session_id}_${answerFingerprint}`) via synchronous FNV-1a.
+6. **No Terraform / Manual Cloud Setup:**
+   - Worker di-deploy dengan Wrangler (1 file config + 1 file source), R2/MotherDuck/Preset dikonfigurasi manual lewat Web UI.
 
 ---
 
@@ -38,17 +44,19 @@ Dokumen ini mendefinisikan rencana eksekusi Data Engineering untuk mengalirkan d
    │  4. Deterministic Key: Synchronous 32-bit FNV-1a hash membuat `event_id = ${sessionId}_${answerFingerprint}`.
    │  5. Reuse `src/lib/analytics.ts` -> 1x HTTP POST via sendBeacon / fetch keepalive.
    ▼
-[Cloudflare Basin / Stream Pipelines]
-   │  1. HTTP Stream Endpoint (Auth: Disabled; CORS: Restrict ke domain ICD).
-   │  2. Strict JSON Schema Validation (drops unknown properties & malformed data at edge).
-   │  3. Micro-Batching otomatis: Menulis file `.parquet` terkompresi ke R2 sink tiap 10-60 detik.
+[Cloudflare Worker  (POST /ingest)]
+   │  1. CORS allowlist (domain event + localhost dev).
+   │  2. Method/body-size guard + JSON parse guard.
+   │  3. Field whitelist + type/range validation (drop malformed, unknown fields tidak ikut ditulis).
+   │  4. Flatten envelope analytics -> 1 baris OBT, tambah `recorded_at` (waktu Worker).
+   │  5. `PUT jobfair/raw/client_date=YYYY-MM-DD/<event_id>.json` ke R2 binding.
    ▼
 [Cloudflare R2 Bucket (Raw Landing Sink)]
-   │  1. Menyimpan immutable raw parquet files under `jobfair/raw/`.
-   │  2. Free tier: 10 GB storage & 1M Class A write ops/bulan (micro-batching menjamin writes sangat minim).
+   │  1. Immutable NDJSON object (1 baris) per event; key deterministik -> retry overwrite.
+   │  2. Free tier: 10 GB storage & 1M Class A write ops/bulan.
    ▼
 [MotherDuck (Zero-Copy Compute + One Big Table DQ Gate)]
-   │  1. Baca Parquet dari R2 secara zero-copy (`read_parquet('r2://...')`) via `CREATE SECRET`.
+   │  1. Baca langsung dari R2 via `CREATE SECRET` + `read_json_auto(..., format='newline_delimited')`.
    │  2. 1 Single View `mart_jobfair` (OBT):
    │     - Deduplikasi `event_id` (ROW_NUMBER)
    │     - Enforce batas maksimal 40x play per player non-booth (DENSE_RANK)
@@ -71,6 +79,7 @@ File dan folder di repo ini yang perlu ditambahkan / diubah secara non-invasif:
 | `src/lib/analytics.ts` | **Edit** (Non-invasive) | Tambahkan tipe `'matching.completed'` ke `AnalyticsEventType`. Helper transport & queue tetap dipakai langsung. |
 | `src/lib/analytics/jobMatcherSidecar.ts` | **Create New** | Modul sidecar: FNV-1a hashing, play count enforcement (40x cap), deteksi `?mode=booth`, serialisasi non-PII canonical payload. |
 | `src/islands/matching/MatchingModal.tsx` | **Edit** (1-line tap) | Panggil helper sidecar `trackMatchingCompletion` saat status matching berpindah ke `results`. Tidak mengubah alur UI/state modal. |
+| `.env` / Vercel env | **Config** | `PUBLIC_ANALYTICS_ENDPOINT=https://<worker>.<subdomain>.workers.dev/ingest`, `PUBLIC_ANALYTICS_ENABLED=true`. |
 | `docs/jobmatcher-pipeline-de.md` | **Documentation** | Master specification & reference (dokumen ini). |
 
 ---
@@ -98,6 +107,19 @@ export type AnalyticsEventType =
   | 'page.view'
   | 'matching.completed'; // <-- Tambahan untuk telemetry Job Matcher
 ```
+
+> **Envelope yang dikirim ke Worker** (dibuat otomatis oleh `track()`):
+> ```json
+> {
+>   "eventId": "<uuid>",
+>   "userId": "<uuid>",
+>   "userAgent": "<ua>",
+>   "timestamp": "<iso>",
+>   "eventType": "matching.completed",
+>   "payload": { "...": "JobMatcherOBTPayload" }
+> }
+> ```
+> Worker yang bertugas membuka envelope, memvalidasi, dan meratakan `payload` menjadi satu baris OBT. Frontend tidak perlu tahu bentuk baris lake.
 
 #### Step 2: Create `src/lib/analytics/jobMatcherSidecar.ts`
 Implementasikan sidecar yang bertugas menyusun OBT payload, menghitung FNV-1a synchronous hash, dan memeriksa play cap:
@@ -251,81 +273,139 @@ Saat `runMatching` selesai menghitung hasil di `MatchingModal.tsx`, panggil `tra
 
 ---
 
-## 4. Implementation Plan: Pipeline & Cloud Infrastructure (Manual Setup)
+## 4. Implementation Plan: Ingest Worker, R2 & MotherDuck (Manual Setup)
 
-Bagian ini disiapkan untuk repo pipeline analitik terpisah (atau direct cloud configuration). Tidak membutuhkan Terraform.
+Bagian ini disiapkan untuk repo/deploy terpisah (mis. `workers/analytics-ingest/`). Tidak membutuhkan Terraform.
 
-### 4.1 Cloudflare Pipelines & R2 Setup Checklist (Web UI)
+### 4.1 Cloudflare Worker + R2 Setup Checklist
+
 1. **Buat R2 Bucket:**
-   - Masuk ke Cloudflare Dashboard -> **R2 Object Storage** -> **Create Bucket**.
-   - Nama bucket: `icd2026-analytics-raw`.
-   - Lokasi: Otomatis / WNAM / APAC.
-2. **Buat R2 API Tokens:**
-   - Buka **R2** -> **Manage R2 API Tokens** -> **Create API Token**.
-   - Permissions: **Object Read & Write** (untuk Pipeline) dan **Object Read-Only** (untuk MotherDuck Secret).
-   - Simpan `Access Key ID`, `Secret Access Key`, dan `Account ID`.
-3. **Konfigurasi Cloudflare Basin / Stream Pipelines:**
-   - Buat pipeline baru dengan Source: **HTTP Endpoint**.
-   - **Authentication:** `Disabled` (browser publik dapat mengirim tanpa token rahasia).
-   - **CORS:** Atur `Allowed Origins` hanya ke domain resmi event (misal `https://icd2026.id`, `http://localhost:4321` untuk dev).
-   - **Sink:** Pilih Cloudflare R2 bucket `icd2026-analytics-raw`.
-   - **Output Format:** **Parquet** (Snappy compressed, Micro-batch window: 30 detik atau 5 MB).
-   - **Input Schema:** Paste **Strict JSON Schema** di bawah ini.
+   - Dashboard -> **R2 Object Storage** -> **Create Bucket**.
+   - Nama bucket: `icd2026-analytics`.
+   - Bucket **tidak perlu publik** — hanya diakses Worker (binding) dan MotherDuck (read-only S3 credentials).
+2. **Buat R2 API Token (read-only, untuk MotherDuck saja):**
+   - **R2** -> **Manage R2 API Tokens** -> **Create API Token** -> permission **Object Read Only** untuk bucket `icd2026-analytics`.
+   - Simpan `Access Key ID`, `Secret Access Key`, `Account ID`. Worker **tidak** memakai token ini (pakai binding).
+3. **Buat Worker:**
+   - `wrangler init analytics-ingest` (atau copy file di bawah).
+   - Binding R2 `ANALYTICS_BUCKET` -> `icd2026-analytics`.
+   - Variable `ALLOWED_ORIGINS` = `https://www.icdugm26.app,https://icdugm26.app,http://localhost:4321`.
+   - Deploy: `wrangler deploy`.
+4. **(Opsional, disarankan) Rate limit rule** di Cloudflare WAF untuk path `/ingest`
+   (mis. 30 req/menit per IP). Bukan pengaman utama — DQ gate di MotherDuck tetap jadi lapisan akhir.
 
-#### Cloudflare Pipeline Strict JSON Schema Contract
-*Menolak properti liar, payload malformed, atau injection.*
-```json
-{
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "JobMatcherOBTPayload",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "event_id",
-    "player_id",
-    "session_id",
-    "is_booth",
-    "role_track",
-    "experience_tier",
-    "education_level",
-    "major_group",
-    "target_program",
-    "region",
-    "campus_origin",
-    "score",
-    "top_booth_id",
-    "top_role_title",
-    "duration_ms",
-    "client_ts"
-  ],
-  "properties": {
-    "event_id": { "type": "string", "maxLength": 80 },
-    "player_id": { "type": "string", "maxLength": 64 },
-    "session_id": { "type": "string", "maxLength": 64 },
-    "is_booth": { "type": "boolean" },
-    "role_track": { "type": "string", "maxLength": 32 },
-    "experience_tier": { "type": "string", "maxLength": 32 },
-    "education_level": { "type": "string", "maxLength": 32 },
-    "major_group": { "type": "string", "maxLength": 32 },
-    "target_program": { "type": "string", "maxLength": 32 },
-    "region": { "type": "string", "maxLength": 32 },
-    "campus_origin": { "type": "string", "maxLength": 16 },
-    "gpa_tier": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
-    "score": { "type": "number", "minimum": 0, "maximum": 100 },
-    "top_booth_id": { "type": "string", "maxLength": 32 },
-    "top_role_title": { "type": "string", "maxLength": 64 },
-    "interest_tech": { "type": "integer", "minimum": 0, "maximum": 10 },
-    "interest_data": { "type": "integer", "minimum": 0, "maximum": 10 },
-    "interest_biz": { "type": "integer", "minimum": 0, "maximum": 10 },
-    "interest_ops": { "type": "integer", "minimum": 0, "maximum": 10 },
-    "interest_people": { "type": "integer", "minimum": 0, "maximum": 10 },
-    "interest_create": { "type": "integer", "minimum": 0, "maximum": 10 },
-    "duration_ms": { "type": "integer", "minimum": 0, "maximum": 86400000 },
-    "grad_year": { "type": ["integer", "null"], "minimum": 2010, "maximum": 2035 },
-    "client_ts": { "type": "string", "format": "date-time" }
-  }
-}
+#### `wrangler.toml`
+```toml
+name = "analytics-ingest"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[[r2_buckets]]
+binding = "ANALYTICS_BUCKET"
+bucket_name = "icd2026-analytics"
+
+[vars]
+ALLOWED_ORIGINS = "https://www.icdugm26.app,https://icdugm26.app,http://localhost:4321"
 ```
+
+#### `src/index.ts`
+```typescript
+interface Env {
+  ANALYTICS_BUCKET: R2Bucket;
+  ALLOWED_ORIGINS: string;
+}
+
+const MAX_BODY_BYTES = 4096;
+
+const str = (v: unknown, max = 64): string | null =>
+  typeof v === 'string' && v.length > 0 && v.length <= max ? v : null;
+
+const int = (v: unknown, min: number, max: number): number | null =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : null;
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const origin = req.headers.get('Origin') ?? '';
+    const allowed = env.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
+    const cors: Record<string, string> = {
+      'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0],
+      'Vary': 'Origin',
+    };
+
+    if (req.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...cors,
+          'Access-Control-Allow-Methods': 'POST',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        },
+      });
+    }
+    if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405, headers: cors });
+
+    const text = await req.text();
+    if (text.length > MAX_BODY_BYTES) return new Response('Too Large', { status: 413, headers: cors });
+
+    let body: any;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return new Response('Bad JSON', { status: 400, headers: cors });
+    }
+
+    // Hanya event matching yang masuk lake ini; event lain tetap di-drop (no-op).
+    if (body?.eventType !== 'matching.completed') return new Response(null, { status: 204, headers: cors });
+
+    const p = body.payload ?? {};
+    const eventId = str(p.event_id, 80);
+    if (!eventId) return new Response('Bad event_id', { status: 422, headers: cors });
+
+    // Whitelist + validasi tipe. Field tidak valid -> null/default, bukan ditolak total.
+    const row: Record<string, unknown> = {
+      event_id: eventId,
+      player_id: str(p.player_id, 64) ?? 'unknown',
+      session_id: str(p.session_id, 64) ?? 'unknown',
+      is_booth: p.is_booth === true,
+      role_track: str(p.role_track, 32) ?? 'Unknown',
+      experience_tier: str(p.experience_tier, 32) ?? 'Unknown',
+      education_level: str(p.education_level, 32) ?? 'Unknown',
+      major_group: str(p.major_group, 32) ?? 'Unknown',
+      target_program: str(p.target_program, 32) ?? 'Unknown',
+      region: str(p.region, 32) ?? 'Unknown',
+      campus_origin: str(p.campus_origin, 16) ?? 'Unknown',
+      gpa_tier: int(p.gpa_tier, 1, 5),
+      score: Math.min(100, Math.max(0, Number(p.score) || 0)),
+      top_booth_id: str(p.top_booth_id, 32) ?? 'none',
+      top_role_title: str(p.top_role_title, 64) ?? 'none',
+      interest_tech: int(p.interest_tech, 0, 10) ?? 0,
+      interest_data: int(p.interest_data, 0, 10) ?? 0,
+      interest_biz: int(p.interest_biz, 0, 10) ?? 0,
+      interest_ops: int(p.interest_ops, 0, 10) ?? 0,
+      interest_people: int(p.interest_people, 0, 10) ?? 0,
+      interest_create: int(p.interest_create, 0, 10) ?? 0,
+      duration_ms: int(p.duration_ms, 0, 86_400_000) ?? 0,
+      grad_year: int(p.grad_year, 2010, 2035),
+      client_ts: str(p.client_ts, 32) ?? new Date().toISOString(),
+      recorded_at: new Date().toISOString(),
+    };
+
+    const day = String(row.client_ts).slice(0, 10);
+    const key = `jobfair/raw/client_date=${day}/${encodeURIComponent(eventId)}.json`;
+
+    // Key deterministik: retry dari antrean localStorage menimpa objek yang sama.
+    await env.ANALYTICS_BUCKET.put(key, JSON.stringify(row) + '\n', {
+      httpMetadata: { contentType: 'application/x-ndjson' },
+    });
+
+    return new Response(null, { status: 202, headers: cors });
+  },
+};
+```
+
+> **Catatan desain:** satu `PUT` per event, tidak ada batching. Untuk volume event-day (ribuan submit), ini aman dan tetap $0. Kalau suatu saat event mencapai > ~100k submit atau MotherDuck glob mulai lambat, langkah berikutnya adalah menambah **cron trigger** di Worker yang mengompaksi objek JSON harian menjadi satu file Parquet per hari (masih tanpa queue). Jangan bangun kompaksi itu sekarang.
+>
+> Worker juga menerima event analytics lain (`bookmark.add`, `page.view`, dst.) tetapi mengembalikan `204` tanpa menulis — lake ini khusus Job Matcher. Efeknya event lain tidak lagi menumpuk di queue `localStorage`. Kalau nanti mau semua event masuk lake, cukup longgarkan filter `eventType` dan tambah tabel/view terpisah.
 
 ---
 
@@ -334,7 +414,7 @@ Bagian ini disiapkan untuk repo pipeline analitik terpisah (atau direct cloud co
 Jalankan query DDL berikut di MotherDuck SQL Web Console:
 
 ```sql
--- 1. Setup R2 Secret (Eksekusi 1x)
+-- 1. Setup R2 Secret (Eksekusi 1x). Pakai API token read-only di atas.
 CREATE SECRET IF NOT EXISTS r2_icd_lake (
     TYPE R2,
     KEY_ID '<R2_ACCESS_KEY_ID>',
@@ -370,11 +450,15 @@ WITH raw_events AS (
         duration_ms,
         grad_year,
         TRY_CAST(client_ts AS TIMESTAMPTZ) AS client_ts,
-        COALESCE(TRY_CAST(_ingested_at AS TIMESTAMPTZ), TRY_CAST(client_ts AS TIMESTAMPTZ), now()) AS ingested_at
-    FROM read_parquet('r2://icd2026-analytics-raw/**/*.parquet')
-    WHERE event_id IS NOT NULL 
+        COALESCE(TRY_CAST(recorded_at AS TIMESTAMPTZ), TRY_CAST(client_ts AS TIMESTAMPTZ), now()) AS ingested_at
+    FROM read_json_auto(
+        'r2://icd2026-analytics/jobfair/raw/client_date=*/*.json',
+        format = 'newline_delimited',
+        union_by_name = true
+    )
+    WHERE event_id IS NOT NULL
       AND TRIM(event_id) != ''
-      AND score >= 0 
+      AND score >= 0
       AND score <= 100
       AND duration_ms >= 0
 ),
@@ -396,7 +480,7 @@ flagged_events AS (
         -- 1. Kecepatan pengerjaan kuis tidak manusiawi (< 3 detik untuk belasan pertanyaan)
         -- 2. Spam burst: Submit ulang dalam selang waktu < 2 detik oleh player yang sama
         -- 3. Volume anomali: Player non-booth yang mencoba submit > 40 kali di raw lake
-        CASE 
+        CASE
             WHEN duration_ms < 3000 THEN TRUE
             WHEN sec_since_prev_submit < 2 THEN TRUE
             WHEN is_booth = FALSE AND total_player_submits > 45 THEN TRUE
@@ -436,6 +520,8 @@ WHERE event_dedupe_idx = 1
   AND (is_booth = TRUE OR play_rank <= 40);
 ```
 
+> **Catatan performa (penting):** view di atas membaca **semua objek JSON** setiap kali di-query. Pada skala event ini aman asalkan cache Preset tetap 30–60 detik. Jika jumlah file sudah besar atau query dashboard mulai lambat, ganti `read_json_auto(...)` dengan tabel hasil kompaksi (cron Worker -> Parquet harian, lalu `read_parquet(...)`). Itu opsional, bukan prasyarat event.
+
 ---
 
 ## 5. Column Schema (OBT Data Dictionary) & Visualizations
@@ -470,7 +556,7 @@ Hasil dari proses Ingest -> Cleanse -> DQ Gate di view `mart_jobfair`:
 | `duration_ms` | `BIGINT` | Durasi pengerjaan kuis dalam milidetik |
 | `grad_year` | `INTEGER` | Tahun kelulusan (NULLable) |
 | `client_ts` | `TIMESTAMPTZ` | Timestamp ISO pembuatan data di klien |
-| `ingested_at` | `TIMESTAMPTZ` | Timestamp data mendarat di lake |
+| `ingested_at` | `TIMESTAMPTZ` | Timestamp data mendarat di lake (`recorded_at` dari Worker) |
 | `is_suspicious_spam` | `BOOLEAN` | True jika terindikasi spam/troll (duration < 3s, burst < 2s, atau volume anomali) |
 
 ---
@@ -480,8 +566,8 @@ Karena data dimodelkan sebagai **One Big Table**, query di Superset sangat cepat
 
 > [!TIP]
 > **Anti-Troll Filter di Preset / Superset:**
-> Pada semua chart analitik utama di dashboard publik, pasang filter global dataset:  
-> `WHERE is_suspicious_spam = FALSE`  
+> Pada semua chart analitik utama di dashboard publik, pasang filter global dataset:
+> `WHERE is_suspicious_spam = FALSE`
 > Hal ini menjamin angka statistik demografi dan minat murni merefleksikan pengunjung manusia asli tanpa dirusak oleh troller/bot. Selain itu, kita bisa membuat 1 chart khusus monitoring traffic untuk panitia: *"Traffic Health: Normal vs Suspicious Submissions"*.
 
 Berikut katalog visualisasi utama yang siap dibuat:
@@ -527,6 +613,9 @@ Berikut katalog visualisasi utama yang siap dibuat:
 
 ## 6. Public Dashboard Guardrail Checklist
 - [x] **Strict Non-PII:** Dilarang mengikutsertakan field kontak pribadi peserta.
-- [x] **Strict JSON Schema:** Diterapkan di edge Basin Pipeline untuk mencegah arbitrary injection.
+- [x] **Worker Field Whitelist:** Hanya 24 field OBT yang lolos ke R2; properti liar dibuang di edge.
+- [x] **Idempotent Ingest:** Key objek deterministik dari `event_id` -> retry dari queue localStorage menimpa objek yang sama, bukan menduplikasi.
+- [x] **No Queue / No Pipeline:** Tidak ada consumer, retry topic, atau batching window yang perlu dioperasikan.
 - [x] **MotherDuck 10-Hour Compute Shield:** Set cache TTL di Preset / Superset pada rentang **30–60 detik**. Jangan matikan cache pada dashboard publik.
 - [x] **ReadOnly User:** Kredensial MotherDuck yang dipasang di Superset menggunakan token Read-Only ke view `mart_jobfair`.
+- [x] **Fail-Open Analytics:** Kalau Worker down, event tetap di queue `localStorage` klien dan ter-flush saat `pagehide`/`visibilitychange` berikutnya; UI tidak pernah terblokir.
