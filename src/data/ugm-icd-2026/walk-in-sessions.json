@@ -70,21 +70,21 @@
     "end": "2026-11-29T15:00:00+07:00"
   },
   {
-    "id": "wi-f5-d2",
-    "dayId": "d2",
-    "companyId": "c5-hakaaston",
-    "companyName": "PT HAKAASTON (HKA)",
-    "room": "F5",
-    "boothRef": "C5",
-    "start": "2026-11-29T11:00:00+07:00",
-    "end": "2026-11-29T12:00:00+07:00"
-  },
-  {
     "id": "wi-f6-d2",
     "dayId": "d2",
     "companyId": null,
     "companyName": "PT United Tractors Pandu Engineering (member of Astra)",
     "room": "F6",
+    "boothRef": null,
+    "start": "2026-11-29T10:00:00+07:00",
+    "end": "2026-11-29T16:00:00+07:00"
+  },
+  {
+    "id": "wi-f7-d2",
+    "dayId": "d2",
+    "companyId": null,
+    "companyName": "PT United Tractors Pandu Engineering (member of Astra)",
+    "room": "F7",
     "boothRef": null,
     "start": "2026-11-29T10:00:00+07:00",
     "end": "2026-11-29T16:00:00+07:00"

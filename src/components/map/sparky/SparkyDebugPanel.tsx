@@ -198,7 +198,7 @@ export default function SparkyDebugPanel({
           <Slider
             label="Scale"
             value={offset.scale}
-            min={0.3}
+            min={0.1}
             max={2}
             step={0.05}
             onChange={(scale) => setOffset({ scale })}

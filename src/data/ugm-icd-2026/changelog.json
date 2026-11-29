@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.6",
+    "date": "2026-11-29",
+    "items": [
+      "Halaman galeri: tab dan pemilih tanggal dirapikan.",
+      "Peta: jadwal walk-in Day 2 diperbarui sesuai sheet terbaru.",
+      "Panggung: penampilan band BBYCD ditambahkan pukul 15.25."
+    ]
+  },
+  {
     "version": "1.5",
     "date": "2026-11-28",
     "items": [

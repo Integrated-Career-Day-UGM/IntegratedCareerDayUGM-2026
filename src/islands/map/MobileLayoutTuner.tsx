@@ -89,7 +89,7 @@ const defaultFor = (id: string): TuneValue => {
   const baked = sparkyTipDefaults(id);
   return baked ? { ...DEFAULT_VALUE, ...baked } : DEFAULT_VALUE;
 };
-const STORAGE_KEY = 'icd:layout-tune:v7';
+const STORAGE_KEY = 'icd:layout-tune:v8';
 const LEGACY_STORAGE_KEYS = [
   'icd:layout-tune',
   'icd:layout-tune:v2',
@@ -97,6 +97,7 @@ const LEGACY_STORAGE_KEYS = [
   'icd:layout-tune:v4',
   'icd:layout-tune:v5',
   'icd:layout-tune:v6',
+  'icd:layout-tune:v7',
 ];
 const STEPS = [1, 5, 10] as const;
 

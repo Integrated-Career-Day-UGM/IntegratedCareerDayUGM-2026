@@ -7,6 +7,7 @@ import {
   getVenue,
   getArea,
   getBooth,
+  getTodayDayId,
   walkInSessions,
 } from '../lib/data';
 import { WALKIN_2F, type WalkIn2FConfig } from '../lib/map/floorplan';
@@ -78,6 +79,9 @@ interface MapState {
   /** Changelog page (a sub-page of the sidebar/tray, not a tab). */
   openChangelog: () => void;
   closeChangelog: () => void;
+  /** "Cara Daftar" poster carousel, shared by map controls + info cards. */
+  alurModalOpen: boolean;
+  setAlurModalOpen: (open: boolean) => void;
   setGikMode: (on: boolean) => void;
   setMapView: (view: Partial<MapViewState>) => void;
   setWalkIn2FConfig: (config: WalkIn2FConfig) => void;
@@ -106,12 +110,13 @@ export const useMapStore = create<MapState>()(
       selectedVenueId: defaultVenueId,
       selectedAreaId: defaultAreaId,
       selectedTrackId: defaultTrackId,
-      selectedDayId: event.days[0].id,
+      selectedDayId: getTodayDayId() ?? event.days[0].id,
       selectedBoothId: null,
       selectedFacilityId: null,
       hoveredBoothId: null,
       selectedWalkInRoomId: null,
       detailOriginTab: null,
+      alurModalOpen: false,
       sidebarMode: 'list',
       sidebarTab: 'home',
       searchQuery: '',
@@ -357,6 +362,8 @@ export const useMapStore = create<MapState>()(
       openChangelog: () => set({ sidebarMode: 'changelog' }),
 
       closeChangelog: () => set({ sidebarMode: 'list' }),
+
+      setAlurModalOpen: (open) => set({ alurModalOpen: open }),
 
       setSidebarTab: (tab) => {
         track('sidebar.tab.switch', { tab });

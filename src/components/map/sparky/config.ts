@@ -40,11 +40,11 @@ export const BROW = { x: 197, y: 140 } as const;
 
 export const DEFAULT_CONFIG: SparkyConfig = {
   initialOffsets: {
-    body: { x: 68, y: 40, scale: 0.75, rotate: 12, visible: true },
-    pupilLeft: { x: -54, y: -54, scale: 0.35, rotate: 0, visible: true },
-    pupilRight: { x: -109, y: -137, scale: 0.35, rotate: 0, visible: true },
-    eyelid: { x: -50, y: -50, scale: 0.35, rotate: -18, visible: true },
-    brow: { x: -38, y: -38, scale: 0.35, rotate: -9, visible: true },
+    body: { x: 1, y: 9, scale: 1, rotate: 12, visible: true },
+    pupilLeft: { x: -70, y: -74, scale: 0.25, rotate: 0, visible: true },
+    pupilRight: { x: -137, y: -156, scale: 0.25, rotate: 0, visible: true },
+    eyelid: { x: -38, y: -38, scale: 0.25, rotate: -18, visible: false },
+    brow: { x: -34, y: -34, scale: 0.25, rotate: -9, visible: true },
   },
   zIndexOrder: ['body', 'pupilLeft', 'pupilRight', 'eyelid', 'brow'],
   maxRadius: 14,
