@@ -9,9 +9,9 @@ const MAX_VISIBLE_MS = 6000;
 const EXIT_MS = 400;
 // Phones: short attention budget and the map is usually ready fast, so cap the
 // splash much lower than desktop.
-const MOBILE_MIN_VISIBLE_MS = 150;
-const MOBILE_MAX_VISIBLE_MS = 3000;
-const MOBILE_EXIT_MS = 300;
+const MOBILE_MIN_VISIBLE_MS = 80;
+const MOBILE_MAX_VISIBLE_MS = 1200;
+const MOBILE_EXIT_MS = 250;
 
 type ReadyWindow = Window & {
   __icdMapReady?: boolean;
