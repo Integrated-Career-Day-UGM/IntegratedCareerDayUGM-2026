@@ -38,6 +38,9 @@ export default defineConfig({
   },
   vite: {
     build: {
+      // No source maps: they are never generated, never uploaded, never
+      // shipped. (There is no Faro source-map uploader wired.)
+      sourcemap: false,
       rollupOptions: {
         output: {
           // Isolate maplibre-gl so UI edits never change its chunk hash.
@@ -66,6 +69,8 @@ export default defineConfig({
     // @tailwindcss/vite ships Vite plugin typings built against a different
     // Vite minor than Astro pins; the runtime API is compatible, so cast at
     // the seam to keep `astro check`/tsc quiet.
-    plugins: [/** @type {any} */ (tailwindcss())],
+    plugins: [
+      /** @type {any} */ (tailwindcss()),
+    ],
   },
 });

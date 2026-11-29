@@ -7,8 +7,16 @@ import { ui } from '../../lib/data';
 const MIN_VISIBLE_MS = 250;
 const MAX_VISIBLE_MS = 6000;
 const EXIT_MS = 400;
+// Phones: short attention budget and the map is usually ready fast, so cap the
+// splash much lower than desktop.
+const MOBILE_MIN_VISIBLE_MS = 150;
+const MOBILE_MAX_VISIBLE_MS = 3000;
+const MOBILE_EXIT_MS = 300;
 
-type ReadyWindow = Window & { __icdMapReady?: boolean };
+type ReadyWindow = Window & {
+  __icdMapReady?: boolean;
+  __icdSplashDone?: boolean;
+};
 
 const [lockupLine1, ...lockupRest] = ui.event.titleLine2.split(' ');
 const lockupLine2 = lockupRest.join(' ');
@@ -40,9 +48,13 @@ export default function MapSplash() {
   useEffect(() => {
     let cancelled = false;
     let onReady: (() => void) | null = null;
+    const isMobile = window.matchMedia('(max-width: 767px)').matches;
+    const minMs = isMobile ? MOBILE_MIN_VISIBLE_MS : MIN_VISIBLE_MS;
+    const maxMs = isMobile ? MOBILE_MAX_VISIBLE_MS : MAX_VISIBLE_MS;
+    const exitMs = isMobile ? MOBILE_EXIT_MS : EXIT_MS;
 
     const min = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, MIN_VISIBLE_MS);
+      window.setTimeout(resolve, minMs);
     });
     const ready = new Promise<void>((resolve) => {
       if ((window as ReadyWindow).__icdMapReady) {
@@ -53,13 +65,13 @@ export default function MapSplash() {
       window.addEventListener('icd:map-ready', onReady, { once: true });
     });
     const max = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, MAX_VISIBLE_MS);
+      window.setTimeout(resolve, maxMs);
     });
 
     Promise.race([Promise.all([min, ready]), max]).then(() => {
       if (cancelled) return;
       setActive(true);
-      window.setTimeout(() => setDone(true), EXIT_MS);
+      window.setTimeout(() => setDone(true), exitMs);
     });
 
     return () => {
@@ -69,7 +81,9 @@ export default function MapSplash() {
   }, []);
 
   useEffect(() => {
-    if (done) window.dispatchEvent(new CustomEvent('icd:splash-done'));
+    if (!done) return;
+    (window as ReadyWindow).__icdSplashDone = true;
+    window.dispatchEvent(new CustomEvent('icd:splash-done'));
   }, [done]);
 
   if (done) return null;

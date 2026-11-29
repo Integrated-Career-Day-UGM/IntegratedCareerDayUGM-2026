@@ -641,8 +641,61 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   }
 }
 
+/* Boot stagger for stat grids and chart segments. Transform/opacity only —
+   never width/font-size/padding, so nothing reflows mid-animation. */
+.kpi-boot > * {
+  animation: info-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kpi-boot > :nth-child(2) {
+  animation-delay: 45ms;
+}
+.kpi-boot > :nth-child(3) {
+  animation-delay: 90ms;
+}
+.kpi-boot > :nth-child(4) {
+  animation-delay: 135ms;
+}
+.kpi-boot > :nth-child(5) {
+  animation-delay: 180ms;
+}
+.kpi-boot > :nth-child(6) {
+  animation-delay: 225ms;
+}
+.kpi-boot > :nth-child(7) {
+  animation-delay: 270ms;
+}
+.kpi-boot > :nth-child(8) {
+  animation-delay: 315ms;
+}
+.kpi-boot > :nth-child(9) {
+  animation-delay: 360ms;
+}
+.kpi-boot > :nth-child(10) {
+  animation-delay: 405ms;
+}
+.kpi-boot > :nth-child(11) {
+  animation-delay: 450ms;
+}
+.kpi-boot > :nth-child(12) {
+  animation-delay: 495ms;
+}
+
+.chart-boot {
+  transform-origin: left center;
+  animation: chart-boot 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes chart-boot {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .info-enter {
+    animation: none;
+  }
+  .kpi-boot > *,
+  .chart-boot {
     animation: none;
   }
 }

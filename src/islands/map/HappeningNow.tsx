@@ -46,6 +46,13 @@ export default function HappeningNow() {
   const isToday = selectedDayId === getTodayDayId();
   const minutes = isToday ? nowMinutes() : -1;
   const deck = buildSessionDeck(selectedDayId, minutes, isToday);
+
+  // The event is over after the last day's 17:00 WIB: swap the live card for a
+  // post-credit panel instead of a deck full of ended sessions.
+  const lastDay = event.days.at(-1);
+  const eventOver = lastDay
+    ? Date.now() >= new Date(`${lastDay.date}T17:00:00+07:00`).getTime()
+    : false;
   const [index, setIndex] = useState(() => firstDeckIndex(deck));
   const reduceMotion = useReducedMotion() ?? false;
 
@@ -60,6 +67,27 @@ export default function HappeningNow() {
   }, [deck.length, reduceMotion]);
 
   if (deck.length === 0) return null;
+
+  if (eventOver) {
+    return (
+      <section className="relative border border-line bg-[#0e0e0e] px-3 pb-3 pt-4 shadow-[4px_4px_0_#3a3a40]">
+        <span className="absolute right-3 top-[-10px] bg-[#3a3a40] px-3 py-px font-heading text-[0.75rem] font-bold text-white/70">
+          {ui.happeningNow.scheduleLabel}
+        </span>
+        <div className="text-center">
+          <p className="text-[0.625rem] font-semibold uppercase tracking-[0.24em] text-[#38A88E]">
+            Sampai jumpa
+          </p>
+          <p className="mt-1.5 font-heading text-[1rem] font-extrabold uppercase leading-tight tracking-[0.02em] text-white">
+            Integrated Career Day
+            <br />
+            will return in 2027
+          </p>
+          <span className="mx-auto mt-3 block h-[2px] w-10 bg-[#38A88E]" />
+        </div>
+      </section>
+    );
+  }
 
   const current: DeckItem = deck[((index % deck.length) + deck.length) % deck.length];
   const session = current.session;
@@ -139,8 +167,8 @@ export default function HappeningNow() {
             <h3 className="text-balance font-heading text-[1.1875rem] font-bold leading-tight tracking-[-0.3px] text-white md:text-[1.0625rem]">
               {displayCompanyName ?? session.title}
             </h3>
-            <p className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] leading-snug text-ink-dim md:text-[0.75rem]">
-              <span className="bg-white px-1.5 py-px font-heading text-[0.6875rem] font-bold uppercase leading-tight tracking-[0.04em] text-black md:text-[9px]">
+            <p className="flex flex-wrap items-center gap-1.5 text-[0.875rem] leading-snug text-ink-dim md:text-[0.8125rem]">
+              <span className="bg-white px-2 py-0.5 font-heading text-[0.75rem] font-bold uppercase leading-tight tracking-[0.04em] text-black md:text-[10px]">
                 {session.title}
               </span>
               {areaName && <span>{areaName}</span>}

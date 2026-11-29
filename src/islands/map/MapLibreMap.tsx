@@ -979,8 +979,8 @@ export default function MapLibreMap() {
         style={{ '--hall-card-bottom': `calc(${SNAP_PEEK}px + ${TAB_RAIL_H}px + 6px)` } as React.CSSProperties}
       >
         <div className="flex origin-bottom-right flex-col items-start max-md:scale-[0.7]">
-          <div className="hidden lg:block">
-            <SparkyEyes size={132} />
+          <div className="hidden lg:block -mb-4">
+            <SparkyEyes size={88} />
           </div>
           <button
             type="button"

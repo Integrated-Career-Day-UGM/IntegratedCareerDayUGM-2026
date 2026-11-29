@@ -27,7 +27,10 @@ const card =
  */
 export default function EventInfo() {
   const { venue, hours, whatToBring, help } = ui.info.sections;
+  const attendance = ui.info.attendance;
+  const gallery = ui.info.gallery;
   const openChangelog = useMapStore((s) => s.openChangelog);
+  const setAlurModalOpen = useMapStore((s) => s.setAlurModalOpen);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     ui.info.mapsQuery,
@@ -178,7 +181,74 @@ export default function EventInfo() {
             <p className="relative z-10 text-[0.75rem] leading-snug text-[#d4d4d8] md:text-[10.5px]">
               {help.body}
             </p>
+            <div className="relative z-10 mt-auto border-t border-line pt-2">
+              <button
+                type="button"
+                onClick={() => setAlurModalOpen(true)}
+                className="group/cta inline-flex items-center gap-1.5 border border-line bg-[#1b1b1f] px-2.5 py-1 text-xs font-medium text-white transition-[border-color,background-color] duration-200 hover:border-[#5a5a63] hover:bg-[#232327] active:scale-[0.98]"
+              >
+                Cara Daftar
+                <ArrowUpRight
+                  size={12}
+                  strokeWidth={2.2}
+                  className="transition-transform duration-200 group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5 motion-reduce:transform-none"
+                />
+              </button>
+            </div>
           </section>
+
+          {attendance && (
+            <section
+              className={cn(card, 'info-enter col-span-2')}
+              style={{ animationDelay: '200ms' }}
+            >
+              <div className="relative z-10 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#8f8f8f]">
+                {attendance.heading}
+              </div>
+              <div className="relative z-10 mt-2 grid grid-cols-3 gap-2">
+                {attendance.rows.map((row, index) => (
+                  <div key={row.label} className="min-w-0">
+                    <div className="truncate text-[0.625rem] text-[#8f8f8f]">
+                      {row.label}
+                    </div>
+                    <div
+                      className="info-enter mt-0.5 flex items-baseline gap-1"
+                      style={{ animationDelay: `${220 + index * 70}ms` }}
+                    >
+                      <span className="font-heading text-[1.125rem] leading-none font-bold text-white tabular-nums md:text-[1rem]">
+                        {row.value}
+                      </span>
+                      <span className="text-[0.5625rem] leading-none text-[#71717a]">
+                        {attendance.unit}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {gallery && (
+            <section
+              className={cn(card, 'info-enter col-span-2 flex-row items-center justify-between gap-4')}
+              style={{ animationDelay: '220ms' }}
+            >
+              <div className="min-w-0 font-heading text-[1rem] font-bold leading-tight text-white">
+                {gallery.heading}
+              </div>
+              <a
+                href="/gallery"
+                className="group/cta inline-flex shrink-0 items-center gap-1.5 border border-line bg-[#1b1b1f] px-2.5 py-1 text-xs font-medium text-white transition-[border-color,background-color] duration-200 hover:border-[#5a5a63] hover:bg-[#232327] active:scale-[0.98]"
+              >
+                {gallery.label}
+                <ArrowUpRight
+                  size={12}
+                  strokeWidth={2.2}
+                  className="transition-transform duration-200 group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5 motion-reduce:transform-none"
+                />
+              </a>
+            </section>
+          )}
 
           <section
             className={cn(card, 'info-enter col-span-2 flex-row items-center justify-between gap-4')}

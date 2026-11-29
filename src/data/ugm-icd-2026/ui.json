@@ -25,7 +25,7 @@
   "tabs": {
     "home": "Home",
     "search": "Search",
-    "saved": "saved",
+    "saved": "Saved",
     "stats": "Stats",
     "gik": "GIK",
     "info": "Info",
@@ -197,6 +197,19 @@
         "heading": "Need help?",
         "body": "Ask the committee in the lanyard."
       }
+    },
+    "attendance": {
+      "heading": "Pengunjung Day 1",
+      "unit": "peserta",
+      "rows": [
+        { "label": "UGM", "value": "841" },
+        { "label": "Non-UGM", "value": "576" },
+        { "label": "Total", "value": "1.417" }
+      ]
+    },
+    "gallery": {
+      "heading": "Galeri Momen",
+      "label": "Buka Galeri"
     }
   },
   "posters": {

@@ -1,0 +1,674 @@
+/* Moments — a decoupled gallery page. Scoped font so the shared heading face
+   (which has no italic cut declared) is untouched. */
+@font-face {
+  font-family: 'Priego Moments';
+  src: url('/fonts/Priego-BoldItalic.otf') format('opentype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+.moments-page {
+  height: 100svh;
+  overflow: hidden;
+  background: #09090b;
+}
+
+/* ---------- tabs ---------- */
+
+.moments-tabs {
+  position: fixed;
+  top: clamp(12px, 3vh, 28px);
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid rgba(244, 250, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(9, 20, 48, 0.42);
+  box-shadow: 0 10px 30px -12px rgba(5, 18, 61, 0.6);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transform: translateX(-50%);
+}
+
+/* Back to the map. Lives inside the title block (day views) and under the
+   recap title, so it scales with the poster copy instead of the chrome. */
+.moments-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  margin-top: 0.55em;
+  padding: 0.5em 1em;
+  border: 0;
+  border-radius: 2px;
+  background: #f4faff;
+  color: #09090b;
+  pointer-events: auto;
+  font-family: 'Priego Moments', var(--font-heading);
+  font-size: clamp(12px, 1.6vw, 22px);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    background 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+
+/* Recap is centered, so the link follows the column — and sits a step down
+   from the title instead of matching the day-view button. */
+.moments-recap-inner .moments-back {
+  align-self: center;
+  margin-top: 0;
+  font-size: clamp(10px, 0.9vw, 12px);
+}
+
+.moments-tab-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+  width: 0;
+  border-radius: 999px;
+  background: #f4faff;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 280ms cubic-bezier(0.34, 1.42, 0.64, 1),
+    width 280ms cubic-bezier(0.34, 1.42, 0.64, 1),
+    opacity 120ms linear;
+  will-change: transform;
+}
+
+.moments-tab {
+  position: relative;
+  z-index: 1;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f4faff;
+  font-family: var(--font-heading);
+  font-size: clamp(0.75rem, 0.9vw, 0.875rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 200ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.moments-tab[aria-selected='true'] {
+  color: #1f2f48;
+}
+
+.moments-tab:active {
+  transform: scale(0.96);
+}
+
+/* ---------- auto-flying stage ---------- */
+
+.moments-stage {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.moments-viewport {
+  --p: 0;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+  isolation: isolate;
+}
+
+.moments-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  /* Map black → accent → lighter accent (no near-white stop). */
+  background: linear-gradient(
+    176.15deg,
+    #09090b 0%,
+    #5b0c28 19%,
+    #a51a48 34%,
+    #e62864 47%,
+    #ff3a77 56.5%,
+    #ff5287 65%,
+    #ff6896 73%,
+    #ff7ca4 80.2%,
+    #ff8daf 86.1%,
+    #ff9bb8 91%,
+    #ffa7c0 95.2%,
+    #ffafc6 98.2%,
+    #ffb4c9 100%
+  );
+}
+
+.moments-ascii {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.moments-tunnel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-style: preserve-3d;
+}
+
+.moments-shot {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--w);
+  overflow: hidden;
+  border-radius: clamp(3px, 0.45vw, 8px);
+  background: #d9e6f7;
+  box-shadow: 0 24px 60px -24px rgba(5, 18, 61, 0.65);
+  outline: 1px solid rgba(255, 255, 255, 0.35);
+  outline-offset: -1px;
+  /* Batches of five fade in as the camera reaches them, then fade back out as
+     they pass the lens so nothing balloons across the viewport. */
+  opacity: min(
+    clamp(0, calc((var(--p) - var(--in, 0)) * 40), 1),
+    clamp(0, calc((var(--out, 1) - var(--p)) * 8), 1)
+  );
+  transform: translate3d(0, 0, calc(var(--z) + var(--p) * 5600px)) rotate(var(--rot, 0deg))
+    scale(calc(0.62 + var(--p) * 0.9));
+  will-change: transform, opacity;
+}
+
+.moments-shot-skeleton {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  background: #d9e6f7;
+  place-items: center;
+}
+
+.moments-shot-empty {
+  width: 44%;
+  max-width: 140px;
+  height: auto;
+  opacity: 0.85;
+  user-select: none;
+}
+
+/* ---------- hero copy ---------- */
+
+.moments-copy {
+  --copy-scale: 0.5;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: calc(1 - var(--p) * 6.5);
+  transform: translate3d(0, calc(var(--p) * -5vh), 0) scale(var(--copy-scale));
+  transform-origin: 50% 50%;
+  will-change: opacity, transform;
+}
+
+.moments-eyebrow {
+  position: absolute;
+  top: 47.2%;
+  left: 40.5%;
+  width: 16%;
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: clamp(11px, 1.8vw, 26px);
+  font-weight: 700;
+  line-height: 0.78;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 2px rgba(5, 18, 61, 0.35);
+  transform: rotate(1.69deg);
+  transform-origin: left top;
+}
+
+.moments-lockup {
+  position: absolute;
+  top: 52.4%;
+  left: 33.4%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25em;
+  font-size: clamp(44px, 5.86vw, 84px);
+}
+
+.moments-title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.moments-title {
+  position: relative;
+  margin: 0;
+  color: #1f2f48;
+  font-family: 'Priego Moments', var(--font-heading);
+  font-size: 1em;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  filter: drop-shadow(0 3px 0 rgba(31, 47, 72, 0.12));
+}
+
+.moments-coming {
+  margin: 0.4rem 0 0;
+  color: #fff;
+  font-family: 'Priego Moments', var(--font-heading);
+  font-size: clamp(12px, 1.6vw, 22px);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(9, 9, 11, 0.35);
+}
+
+.moments-outline,
+.moments-fill {
+  display: block;
+}
+
+.moments-outline {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  -webkit-text-stroke: clamp(6px, 0.75vw, 11px) #fff;
+  pointer-events: none;
+}
+
+.moments-fill {
+  position: relative;
+}
+
+/* ---------- Nov 28/29 switch (map header language) ---------- */
+
+.moments-date {
+  position: relative;
+  top: -1.06em;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  filter: drop-shadow(0 10px 24px rgba(5, 18, 61, 0.25));
+  pointer-events: auto;
+}
+
+.moments-date-month {
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 0.46em;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 3px rgba(9, 9, 11, 0.35);
+}
+
+.moments-date-plate {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
+  width: clamp(96px, 1.51em, 127px);
+  aspect-ratio: 127 / 135;
+  /* Padding inside the fixed plate shrinks the two date cells. */
+  padding: 10px;
+  background: #fafafa;
+}
+
+.moments-date-num {
+  grid-row: 1;
+  grid-column: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1f2f48;
+  font-family: var(--font-heading);
+  font-size: 0.51em;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    background 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+
+.moments-date-num:nth-child(2) {
+  grid-row: 2;
+  grid-column: 2;
+}
+
+.moments-date-num.is-active {
+  background: #09090b;
+  color: #fff;
+}
+
+/* ---------- end of tunnel ---------- */
+
+.moments-top-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.625rem 1.1rem;
+  border: 1px solid rgba(31, 47, 72, 0.28);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #1f2f48;
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.moments-top-link--end {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  animation: moments-end-in 300ms var(--ease-out) both;
+}
+
+@keyframes moments-end-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .moments-top-link:hover {
+    background: rgba(255, 255, 255, 0.85);
+    color: #1f2f48;
+  }
+
+  .moments-back:hover {
+    background: #1f2f48;
+    color: #f4faff;
+  }
+}
+
+/* Desktop: square tab chrome — no pill radius. */
+@media (min-width: 1024px) {
+  .moments-tabs,
+  .moments-tab,
+  .moments-tab-pill {
+    border-radius: 2px;
+  }
+}
+
+/* ---------- recap ---------- */
+
+.moments-recap {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  overflow: hidden;
+  padding: clamp(5rem, 12vh, 8rem) 1.5rem 3rem;
+  background: linear-gradient(
+    176.15deg,
+    #09090b 0%,
+    #5b0c28 19%,
+    #a51a48 34%,
+    #e62864 47%,
+    #ff3a77 56.5%,
+    #ff5287 65%,
+    #ff6896 73%,
+    #ff7ca4 80.2%,
+    #ff8daf 86.1%,
+    #ff9bb8 91%,
+    #ffa7c0 95.2%,
+    #ffafc6 98.2%,
+    #ffb4c9 100%
+  );
+  place-items: center;
+}
+
+.moments-recap-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.moments-recap-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(960px, 100%);
+  text-align: center;
+}
+
+.moments-recap-eyebrow {
+  margin: 0;
+  color: #f4faff;
+  font-family: var(--font-heading);
+  font-size: clamp(0.75rem, 1.1vw, 0.95rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.moments-recap-title {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  color: #1f2f48;
+  font-family: 'Priego Moments', var(--font-heading);
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  filter: drop-shadow(0 3px 0 rgba(31, 47, 72, 0.12));
+}
+
+.moments-recap-frames {
+  /* Staggered entrance for the video cards: fluid-item timing (0.08s apart,
+     small lift) so they don't all pop at once. */
+  --reveal-step: 0.08s;
+  --reveal-distance: 8px;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.moments-recap-frames.is-placeholder {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(720px, 100%);
+}
+
+.moments-recap-frame {
+  width: min(640px, 100%);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid rgba(244, 250, 255, 0.4);
+  border-radius: 0;
+  background: #dbe7f6;
+  box-shadow: 0 40px 90px -40px rgba(5, 18, 61, 0.75);
+}
+
+.moments-recap-frames.is-placeholder .moments-recap-frame {
+  width: 100%;
+}
+
+.moments-recap-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.moments-recap-placeholder {
+  display: grid;
+  padding: 1rem;
+  background: #dbe7f6;
+  color: #46618c;
+  font-family: var(--font-heading);
+  font-size: clamp(0.75rem, 1.3vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  place-items: center;
+}
+
+.moments-recap-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: #1f2f48;
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.moments-recap-controls button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(31, 47, 72, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  color: #1f2f48;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.moments-recap-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.moments-recap-controls span {
+  letter-spacing: 0.08em;
+}
+
+/* Desktop only: 20px above the video cards and 20px under the recap panel. */
+@media (min-width: 1024px) {
+  .moments-recap {
+    padding-bottom: 20px;
+  }
+
+  .moments-recap-frames {
+    margin-top: 20px;
+  }
+}
+
+/* ---------- mobile composition ---------- */
+
+@media (max-width: 1023px) {
+  .moments-viewport {
+    perspective: 900px;
+  }
+
+  /* No shrink-to-fit on phones: the title holds ~44px and the date cells stay
+     above the 44px touch target. */
+  .moments-copy {
+    --copy-scale: 1;
+  }
+
+  .moments-eyebrow {
+    top: 41.5%;
+    left: 7%;
+    width: 50%;
+    font-size: clamp(13px, 3.6vw, 16px);
+    line-height: 0.95;
+  }
+
+  .moments-lockup {
+    top: 47.5%;
+    left: 7%;
+    font-size: clamp(34px, 9.5vw, 46px);
+  }
+
+  /* The plate keeps its 96px floor: two 44px date cells are the touch target,
+     and the plate padding above is what visually shrinks them. */
+
+  /* Phones: the date picker was eating too much of the composition, so it is
+     much smaller here; the numbers get their own px size so they scale with
+     the plate instead of the lockup's em. */
+  .moments-date-plate {
+    width: 60px;
+    padding: 5px;
+  }
+
+  .moments-date-num {
+    font-size: 13px;
+  }
+
+  .moments-date-month {
+    font-size: 13px;
+  }
+
+  /* 44px touch target for the tab row. */
+  .moments-tab {
+    padding: 1rem 1.1rem;
+  }
+
+  /* Mobile: back link sits left under the title, at a finger-size hit. */
+  .moments-back {
+    align-self: flex-start;
+    min-height: 44px;
+  }
+
+  .moments-shot {
+    /* Phones: the percentage widths read far too small, so widen each plane
+       and start the camera at the same scale as desktop. */
+    width: min(calc(var(--w) * 1.62), 88%);
+    transform: translate3d(0, 0, calc(var(--z) + var(--p) * 5600px)) rotate(var(--rot, 0deg))
+      scale(calc(0.62 + var(--p) * 0.9));
+  }
+
+  .moments-recap-frames.is-placeholder {
+    grid-template-columns: 1fr;
+    width: min(336px, 80%);
+  }
+}
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .moments-tab-pill {
+    transition: none;
+  }
+
+  .moments-shot {
+    transform: translate3d(0, 0, var(--z)) rotate(var(--rot, 0deg))
+      scale(calc(0.62 + var(--p) * 0.9));
+  }
+
+  .moments-copy {
+    transform: scale(var(--copy-scale));
+  }
+}

@@ -73,6 +73,32 @@ export const schedulePosters: CompanyPoster[] = [
     downloadUrl: '/schedule/rundown-day-2.webp',
   },
 ];
+
+/** Registration-flow posters (WebP) shown by the "Cara Daftar" carousel. */
+export const registrationPosters: CompanyPoster[] = [
+  {
+    id: 'alur-ugm',
+    companyId: '',
+    companyName: '',
+    companyShortName: '',
+    kind: 'gallery',
+    title: 'Civitas UGM',
+    src: '/registration/alur-ugm.webp',
+    thumbUrl: '/registration/alur-ugm.webp',
+    downloadUrl: '/registration/alur-ugm.webp',
+  },
+  {
+    id: 'alur-non-ugm',
+    companyId: '',
+    companyName: '',
+    companyShortName: '',
+    kind: 'gallery',
+    title: 'Non-Civitas',
+    src: '/registration/alur-non-ugm.webp',
+    thumbUrl: '/registration/alur-non-ugm.webp',
+    downloadUrl: '/registration/alur-non-ugm.webp',
+  },
+];
 const postersByCompany = new Map<string, CompanyPoster[]>();
 for (const poster of companyPosters) {
   const list = postersByCompany.get(poster.companyId) ?? [];
@@ -120,6 +146,18 @@ export const sessions: Session[] = [
     end: session.end,
     title: session.title,
   })),
+  // One-off stage performance; not part of the YAML session pipeline (no booth).
+  {
+    id: 'stage-bbycd-d2',
+    areaId: 'panggung',
+    companyId: '',
+    companyName: 'BBYCD',
+    trackId: 'stage',
+    dayId: 'd2',
+    start: '2026-11-29T15:25:00+07:00',
+    end: '2026-11-29T15:55:00+07:00',
+    title: 'Band Performance',
+  },
 ];
 export const quickfind: QuickFindItem[] = quickfindJson as QuickFindItem[];
 export const ui: UiStrings = uiJson as UiStrings;

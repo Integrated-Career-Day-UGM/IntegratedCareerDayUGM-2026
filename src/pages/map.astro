@@ -14,6 +14,7 @@ import RegisterLinks from '../islands/map/RegisterLinks';
 import MapSplash from '../islands/map/MapSplash';
 import MatchingTrigger from '../islands/matching/MatchingTrigger';
 import MatchingModal from '../islands/matching/MatchingModal';
+import AlurDaftarModal from '../islands/map/AlurDaftarModal';
 import MobileDayPicker from '../islands/map/MobileDayPicker';
 import BrandLockup from '../components/map/BrandLockup';
 import { event, ui } from '../lib/data';
@@ -212,6 +213,9 @@ const eventJsonLd = {
       {/* Career matching sidecar — decoupled islands, engine loads on open. */}
       <MatchingModal client:idle />
 
+      {/* "Cara Daftar" poster carousel — opened from map controls / info. */}
+      <AlurDaftarModal client:load />
+
       {/* DEV-only mobile layout tuner (drag + scale + copy values). */}
       {DEV_TOOLS && <MobileLayoutTuner client:only="react" />}
       {/* DEV-only frame geometry editor (booths, fixtures, Career Star/Counseling labels). */}
@@ -233,4 +237,9 @@ const eventJsonLd = {
 
   {/* Vercel Speed Insights — map page only, rendered last in the document. */}
   <SpeedInsights />
+
+  {/* Grafana Faro — map page only; the shared layout stays untouched. */}
+  <script>
+    import '../lib/telemetry/faro';
+  </script>
 </BaseLayout>

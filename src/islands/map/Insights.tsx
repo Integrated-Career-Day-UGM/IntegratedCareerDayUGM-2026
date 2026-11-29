@@ -21,6 +21,8 @@ const SECTOR_COLORS = ['#5b8def', '#4fc3a1', '#f2a65a', '#9b8cff', '#e5657a', '#
 const KPI_COLORS = ['#ff2d6f', '#5b8def'];
 
 const whole = (value: number) => String(Math.round(value));
+const formatCount = (value: number) =>
+  new Intl.NumberFormat('id-ID').format(Math.round(value));
 
 type SectorRow = {
   label: string;
@@ -153,6 +155,15 @@ export default function Insights({ loading = false }: { loading?: boolean }) {
   const reduceMotion = useReducedMotion() ?? false;
   const cards = ui.insights.cards;
   const copy = ui.insights.kpi;
+  const attendance = ui.info.attendance;
+  const attendanceRows = (attendance?.rows ?? [])
+    .filter((row) => row.label.toLowerCase() !== 'total')
+    .map((row) => ({
+      label: row.label,
+      value: Number(row.value.replace(/\D/g, '')),
+    }));
+  const attendanceTotal =
+    attendanceRows.reduce((total, row) => total + row.value, 0) || 1;
 
   // Derived distributions are memoized so reconciliation does not re-walk
   // every session on each render.
@@ -292,7 +303,7 @@ export default function Insights({ loading = false }: { loading?: boolean }) {
 
       {/* Bento: visitor facts, real distributions and top facts share one
           hairline panel — no nested cards, no section label between them. */}
-      <div className="grid grid-cols-2 gap-px border border-line bg-[#2a2a2a]">
+      <div className="kpi-boot grid grid-cols-2 gap-px border border-line bg-[#2a2a2a]">
         {stats.map(({ key, ...stat }) => (
           <KpiTile
             key={key}
@@ -398,6 +409,57 @@ export default function Insights({ loading = false }: { loading?: boolean }) {
           ))}
         </div>
       </div>
+
+      {/* Visitors: one stacked bar (UGM / Non-UGM) for the day. */}
+      {attendance && attendanceRows.length > 0 && (
+        <>
+          <div className="section-label mt-5 mb-2.5">{attendance.heading}</div>
+          <div className="panel-list p-2">
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#1f1f23]">
+              {attendanceRows.map((row, index) => (
+                <span
+                  key={row.label}
+                  className="chart-boot h-full transition-[width] duration-500"
+                  style={{
+                    width: `${(row.value / attendanceTotal) * 100}%`,
+                    backgroundColor: SECTOR_COLORS[index % SECTOR_COLORS.length],
+                    animationDelay: `${index * 90}ms`,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {attendanceRows.map((row, index) => (
+                  <span
+                    key={row.label}
+                    className="inline-flex items-center gap-1.5 text-[#a1a1aa]"
+                  >
+                    <span
+                      className="size-2 rounded-full"
+                      style={{
+                        backgroundColor:
+                          SECTOR_COLORS[index % SECTOR_COLORS.length],
+                      }}
+                      aria-hidden="true"
+                    />
+                    {row.label}
+                    <b className="font-heading tabular-nums text-white">
+                      {formatCount(row.value)}
+                    </b>
+                  </span>
+                ))}
+              </div>
+              <span className="text-[#8f8f8f]">
+                Total{' '}
+                <b className="font-heading tabular-nums text-white">
+                  {formatCount(attendanceTotal)}
+                </b>
+              </span>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
