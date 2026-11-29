@@ -99,6 +99,11 @@ export default function MobileBottomSheet() {
   const previousDetailKeyRef = useRef('');
   const [showDragHint, setShowDragHint] = useState(false);
 
+  // Tells the layout's watchdog this island hydrated (see BaseLayout).
+  useEffect(() => {
+    document.documentElement.dataset.icdChromeMobile = 'ready';
+  }, []);
+
   useEffect(() => {
     try {
       if (window.localStorage.getItem('icd:tray-drag-hint') === '1') return;

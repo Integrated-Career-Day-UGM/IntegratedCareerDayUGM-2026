@@ -85,6 +85,7 @@ export default function MapSidebar() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.dataset.icdChromeDesk = 'ready';
     document.getElementById('sidebar-boot')?.remove();
   }, []);
 

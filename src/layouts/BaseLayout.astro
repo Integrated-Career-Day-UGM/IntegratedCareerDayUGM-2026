@@ -69,6 +69,38 @@ const {
     />
   </head>
   <body>
+    <script is:inline>
+      // The map chrome is client-only, so a failed island chunk (deploy skew:
+      // HTML from build A, chunk already gone in build B — or a dropped fetch
+      // of the shared React chunk on mobile) leaves the sidebar black forever,
+      // because Astro only logs the failed import. Reload once so the document
+      // and its chunks come from the same build.
+      (function () {
+        if (!location.pathname.startsWith('/map')) return;
+        const KEY = 'icd:chrome-reload-at';
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            const mobile = window.matchMedia('(max-width: 767px)').matches;
+            const key = mobile ? 'icdChromeMobile' : 'icdChromeDesk';
+            if (document.documentElement.dataset[key] === 'ready') return;
+            let last = 0;
+            try {
+              last = Number(sessionStorage.getItem(KEY) || 0);
+            } catch {
+              last = Date.now();
+            }
+            if (Date.now() - last < 20000) return;
+            try {
+              sessionStorage.setItem(KEY, String(Date.now()));
+            } catch {
+              // Storage blocked (private mode): reload regardless, the guard is
+              // only there to stop a loop on a genuinely broken deploy.
+            }
+            location.reload();
+          }, 8000);
+        });
+      })();
+    </script>
     <slot />
   </body>
 </html>

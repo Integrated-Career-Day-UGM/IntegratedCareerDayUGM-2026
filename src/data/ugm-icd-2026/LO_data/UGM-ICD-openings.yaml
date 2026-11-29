@@ -1468,7 +1468,7 @@ intakes:
           - Pengalaman desain & komisioning proyek Oil & Gas
           - Code & Standard internasional; software simulasi proses (HYSYS)
           - Bahasa Inggris aktif
-          - Penempatan: Kantor Pusat / Unit Bisnis
+          - "Penempatan: Kantor Pusat / Unit Bisnis"
         preferences: []
       - title: Mechanical Engineer
         location: Kantor Pusat / Unit Bisnis
@@ -1478,7 +1478,7 @@ intakes:
           - Pengalaman desain & komisioning proyek Oil & Gas
           - Code & Standard internasional; software mekanikal (CAESAR II)
           - Bahasa Inggris aktif
-          - Penempatan: Kantor Pusat / Unit Bisnis
+          - "Penempatan: Kantor Pusat / Unit Bisnis"
         preferences: []
       - title: Electrical Engineer
         location: Kantor Pusat / Unit Bisnis
@@ -1488,7 +1488,7 @@ intakes:
           - Pengalaman desain & komisioning Oil & Gas / Power Plant
           - Code & Standard internasional; software kelistrikan (ETAP)
           - Bahasa Inggris aktif
-          - Penempatan: Kantor Pusat / Unit Bisnis
+          - "Penempatan: Kantor Pusat / Unit Bisnis"
         preferences: []
       - title: Instrument Engineer
         location: Kantor Pusat / Unit Bisnis
@@ -1498,7 +1498,7 @@ intakes:
           - Pengalaman desain & komisioning Oil & Gas / Power Plant
           - Code & Standard internasional; software instrumentasi (InstruCalc)
           - Bahasa Inggris aktif (membaca & menulis)
-          - Penempatan: Kantor Pusat / Unit Bisnis
+          - "Penempatan: Kantor Pusat / Unit Bisnis"
         preferences: []
   - program: Proyek (Penempatan di lokasi proyek PT Nindya Karya)
     intake_count: null
@@ -1539,7 +1539,7 @@ intakes:
           - S1 Akuntansi/Keuangan/Manajemen; >=4 tahun administrasi proyek, keuangan / general affairs
           - Administrasi, cash flow, pembayaran rekanan, bank, pajak, SDM & inventaris/warehouse
           - Microsoft Office (Excel), HSE proyek
-          - Penempatan: seluruh lokasi proyek Nindya Karya
+          - "Penempatan: seluruh lokasi proyek Nindya Karya"
         preferences:
           - ERP/SAP nilai tambah
       - title: Site Commercial Manager
@@ -1549,7 +1549,7 @@ intakes:
           - S1 Sipil/Arsitektur; 2-4 tahun engineering/pengendalian proyek BUMN; SKK aktif
           - BoQ, MTO, EE, total project cost, schedule, metode kerja, cashflow, cost to go & piutang
           - Seleksi vendor (DRT), opname & stock opname, project performance, EWS
-          - Penempatan: seluruh lokasi proyek Nindya Karya
+          - "Penempatan: seluruh lokasi proyek Nindya Karya"
         preferences: []
   - program: Procurement, Estimating & Cost (Contract Based)
     intake_count: null
@@ -1600,7 +1600,7 @@ intakes:
           - S1/D4 Teknik Lingkungan
           - Pengalaman 1-2 tahun di carbon accounting / emisi GRK / dekarbonisasi
           - Menguasai Scope 1, 2, 3 - GHG Protocol & ISO 14064
-          - Penempatan: Head Office Jakarta
+          - "Penempatan: Head Office Jakarta"
         preferences: []
       - title: Staff Pengendalian Quality
         location: null

@@ -162,6 +162,22 @@ const resolveCompanyId = (doc) => {
   return null;
 };
 
+// Recruiters write bullets like "Penempatan: Jakarta", which YAML parses as a
+// mapping. Flatten those back to text: a non-string item would otherwise reach
+// React as a child object and blank the whole booth detail.
+const toStringList = (value) =>
+  (Array.isArray(value) ? value : [])
+    .map((item) => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object') {
+        return Object.entries(item)
+          .map(([key, entry]) => `${key}: ${entry ?? ''}`.trim())
+          .join(' · ');
+      }
+      return item == null ? '' : String(item);
+    })
+    .filter(Boolean);
+
 const deadlineFor = (dates) =>
   (dates ?? []).find((date) =>
     /deadline|batas|tutup|closing|penutupan/i.test(String(date.event ?? '')),
@@ -235,8 +251,8 @@ for (const doc of openingDocs) {
         applyLabel: primaryLink?.label ?? null,
         posterUrl: company?.posterUrl ?? null,
         posterDownloadUrl: company?.posterDownloadUrl ?? null,
-        qualifications: Array.isArray(role.qualification) ? role.qualification : [],
-        preferences: Array.isArray(role.preferences) ? role.preferences : [],
+        qualifications: toStringList(role.qualification),
+        preferences: toStringList(role.preferences),
         updatedAt: new Date().toISOString(),
         isMock: false,
         dataSource: 'yaml',

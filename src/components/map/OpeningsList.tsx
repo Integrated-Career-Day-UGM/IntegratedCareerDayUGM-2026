@@ -136,7 +136,7 @@ export default function OpeningsList({ openings }: { openings: JobOpening[] }) {
                         </div>
                         <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[0.8125rem] leading-relaxed text-[#d4d4d8] md:text-[12.5px]">
                           {role.qualifications.map((item, index) => (
-                            <li key={`${item}-${index}`}>{item}</li>
+                            <li key={`${item}-${index}`}>{String(item)}</li>
                           ))}
                         </ul>
                       </div>
@@ -149,7 +149,7 @@ export default function OpeningsList({ openings }: { openings: JobOpening[] }) {
                         </div>
                         <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[0.8125rem] leading-relaxed text-[#d4d4d8] md:text-[12.5px]">
                           {role.preferences.map((item, index) => (
-                            <li key={`${item}-${index}`}>{item}</li>
+                            <li key={`${item}-${index}`}>{String(item)}</li>
                           ))}
                         </ul>
                       </div>
