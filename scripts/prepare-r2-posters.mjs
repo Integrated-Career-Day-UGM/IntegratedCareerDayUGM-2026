@@ -34,7 +34,7 @@ const SOURCE_DIR =
   process.env.POSTER_SOURCE_DIR ??
   join(import.meta.dirname, '..', '..', 'posters');
 
-const OUT_DIR = "./../../r2-staging";
+const OUT_DIR = process.env.R2_STAGING_DIR ?? './../../r2-staging';
 const R2_MANIFEST = 'src/data/ugm-icd-2026/poster-r2-manifest.json';
 
 // Your public R2 base URL — update when you have a custom domain.
@@ -44,9 +44,12 @@ const BASE_URL = process.env.R2_PUBLIC_BASE_URL ?? 'https://posters.icdugm26.app
 const FOLDER_ALIASES = {
   'app group': 'e9-app',
   astra: 'c3-astra',
+  blibli: 'e5-blibli',
   dynapack: 'e12-dynapack',
   elnusa: 'e11-elnusa',
   monee: 'c2-monee',
+  'nindya karya': 'd4-nindya',
+  obi: 'e4-obi',
   'ocbc new': 'e14-ocbc',
   ocbc: 'e14-ocbc',
   odoo: 'c4-odoo',

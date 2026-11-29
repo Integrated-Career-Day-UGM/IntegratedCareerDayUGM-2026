@@ -10,6 +10,10 @@ import {
 import { useMapStore } from '../../stores/mapStore';
 import { Tabs, TabsItem } from '../../components/ui/tabs';
 import { MapFluidRoot } from '../../components/map/map-fluid-root';
+import { Tooltip } from '../../components/ui/tooltip';
+import { openInfoAt } from '../../lib/map/openInfoAt';
+import { useTourStep } from '../../lib/map/tour';
+import { QrCode } from 'lucide-react';
 import { Elevated } from '@/lib/elevated';
 import { cn } from '@/lib/utils/cn';
 import { event, getVenue, getSessionsByArea, getCompany } from '../../lib/data';
@@ -31,6 +35,7 @@ const trackIcons: Record<
  * used at every breakpoint; the compact size step keeps the type small.
  */
 export default function TrackSwitcher() {
+  const tourStep = useTourStep();
   const selectedVenueId = useMapStore((s) => s.selectedVenueId);
   const selectedAreaId = useMapStore((s) => s.selectedAreaId);
   const setSelectedArea = useMapStore((s) => s.setSelectedArea);
@@ -114,7 +119,7 @@ export default function TrackSwitcher() {
 
   return (
     <MapFluidRoot>
-      <div ref={containerRef} className="contents">
+      <div ref={containerRef} className={isDesktop ? 'flex items-center gap-2' : 'contents'}>
         <Tabs
           activeLabel={!isDesktop}
           size="compact"
@@ -206,6 +211,24 @@ export default function TrackSwitcher() {
             )}
           />
         </Tabs>
+        {isDesktop && (
+          <Tooltip
+            content="Lihat QR company disini"
+            side="bottom"
+            sideOffset={8}
+            forceOpen={tourStep === 'qr'}
+            contentClassName="z-[120]"
+          >
+            <button
+              type="button"
+              onClick={() => openInfoAt('company-directory')}
+              className="flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line bg-[#0a0a0a] px-3 text-[11px] font-semibold text-ink-body transition-colors hover:text-white"
+            >
+              <QrCode size={14} strokeWidth={2} />
+              QR Company
+            </button>
+          </Tooltip>
+        )}
       </div>
     </MapFluidRoot>
   );

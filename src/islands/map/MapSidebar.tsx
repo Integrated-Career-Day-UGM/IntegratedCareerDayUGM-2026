@@ -102,18 +102,27 @@ export default function MapSidebar() {
       );
     }
   }
-  // First event day that hasn't passed yet — gets the T-X countdown chip.
-  const upcomingDayId = todayIso
-    ? (event.days.find((d) => d.date >= todayIso)?.id ?? null)
-    : null;
-
-  // Header chip: "Today" during the event, otherwise a T-X countdown to the
-  // next upcoming day; empty slot once the event is over.
-  const chip = todayDayId
-    ? ui.event.todayBadge
-    : upcomingDayId && countdownByDayId[upcomingDayId] > 0
-      ? `T-${countdownByDayId[upcomingDayId]}`
+  // Chip label follows the *selected* day: Today / Yesterday / T-X countdown.
+  // An unselected past day is greyed out, so the label is what tells the user
+  // which side of "now" they're looking at.
+  const selectedDay = event.days.find((day) => day.id === selectedDayId);
+  const selectedDiff =
+    selectedDay && todayIso
+      ? Math.round(
+          (Date.parse(`${selectedDay.date}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) /
+            86_400_000,
+        )
       : null;
+
+  const chip = (() => {
+    if (selectedDay && selectedDiff !== null) {
+      if (selectedDiff === 0) return ui.event.todayBadge;
+      if (selectedDiff < 0) return 'Yesterday';
+      const countdown = countdownByDayId[selectedDay.id];
+      return countdown > 0 ? `T-${countdown} Days` : null;
+    }
+    return todayDayId ? ui.event.todayBadge : null;
+  })();
 
   const renderMainContent = () => {
     if (sidebarMode === 'changelog') return <Changelog />;
@@ -265,8 +274,12 @@ export default function MapSidebar() {
                       onClick={() => setSelectedDay(day.id)}
                       className={`flex size-[26px] items-center justify-center text-center font-heading text-[17px] font-bold leading-none transition-colors ${
                         selectedDayId === day.id
-                          ? 'bg-[var(--accent-pink)] text-white'
-                          : 'text-ink-muted hover:text-white'
+                          ? todayIso && day.date < todayIso
+                            ? 'bg-[var(--accent-pink)] text-white grayscale opacity-60'
+                            : 'bg-[var(--accent-pink)] text-white'
+                          : todayIso && day.date < todayIso
+                            ? 'text-ink-muted opacity-60 hover:text-white hover:opacity-100'
+                            : 'text-ink-muted hover:text-white'
                       }`}
                     >
                       {day.label}
@@ -279,9 +292,9 @@ export default function MapSidebar() {
               <div
                 className={`mt-0.5 bg-white py-[1px] text-center font-heading text-[10px] font-semibold leading-[1.3] text-black ${
                   chip ? '' : 'invisible'
-                }`}
+                } ${selectedDiff !== null && selectedDiff < 0 ? 'grayscale opacity-60' : ''}`}
               >
-                {chip === ui.event.todayBadge ? chip : chip && `${chip} Days`}
+                {chip ?? ''}
               </div>
             </div>
           </Tooltip>

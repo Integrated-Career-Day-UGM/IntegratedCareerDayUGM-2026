@@ -6,6 +6,7 @@ import RegisterCtas from '../../components/map/RegisterCtas';
 import PosterFolder from '../../components/map/PosterFolder';
 import PosterGalleryModal from '../../components/map/PosterGalleryModal';
 import { Tooltip } from '../../components/ui/tooltip';
+import { openInfoAt } from '../../lib/map/openInfoAt';
 import type { PosterInfo } from '../../types/map';
 
 const shuffle = <T,>(items: T[]) => {
@@ -19,7 +20,6 @@ const shuffle = <T,>(items: T[]) => {
 
 /** Desktop map card: ICD folder + three random company folders. */
 export default function RegisterLinks() {
-  const setSidebarTab = useMapStore((s) => s.setSidebarTab);
   const selectBooth = useMapStore((s) => s.selectBooth);
   const setAlurModalOpen = useMapStore((s) => s.setAlurModalOpen);
   const [galleryCompanyId, setGalleryCompanyId] = useState<string | null>(null);
@@ -51,13 +51,6 @@ export default function RegisterLinks() {
     const id = window.setInterval(() => setFolders(pickFolders()), 6000);
     return () => window.clearInterval(id);
   }, [companyCovers, paused]);
-
-  const openInfoAt = (id: string) => {
-    setSidebarTab('info');
-    window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 120);
-  };
 
   return (
     <div
@@ -102,7 +95,7 @@ export default function RegisterLinks() {
             <button
               type="button"
               onClick={() => setAlurModalOpen(true)}
-              className="mt-2 inline-flex items-center gap-1 self-start text-[11px] font-semibold text-[#1d4ed8] underline decoration-[#1d4ed8] decoration-2 underline-offset-4 transition-colors hover:text-[#1e40af] hover:decoration-[#1e40af]"
+              className="font-canvas mt-2 inline-flex items-center gap-1 self-start text-[11px] font-semibold text-[#1d4ed8] underline decoration-[#1d4ed8] decoration-2 underline-offset-4 transition-colors hover:text-[#1e40af] hover:decoration-[#1e40af]"
             >
               Cara Daftar
               <ArrowUpRight size={12} strokeWidth={2.4} />

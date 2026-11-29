@@ -72,32 +72,38 @@ This:
 
 ## 4. Upload to R2
 
+> Cache-Control and Content-Disposition are set by the bucket ruleset, not per
+> upload. Do not pass `--header-upload`: the ruleset wins anyway, and overriding
+> it per object just makes the bucket inconsistent.
+
+Upload only the company prefixes you staged. `copy` is additive; never use
+`sync` or `--delete` here — either can wipe objects that aren't in the local
+staging folder.
+
 ```powershell
+$stage = "E:\grinding\Integrated Career Day\Integrated-Career-Day-2026\.tmp\r2-staging\orig"
 
-rclone copy "E:\grinding\r2-staging" r2:icd-posters `
-  --progress `
-  --transfers 10 `
-  --s3-no-check-bucket `
-  --header-upload "Cache-Control:public, max-age=31536000, immutable"
-
+rclone copy "$stage\e5-blibli" "r2:icd-posters/orig/e5-blibli" --progress
+rclone copy "$stage\e4-obi"    "r2:icd-posters/orig/e4-obi"    --progress
+rclone copy "$stage\d4-nindya" "r2:icd-posters/orig/d4-nindya" --progress
 ```
 
-> No `Content-Type` override — originals are mixed JPG/PNG/PDF so rclone detects
-> the correct MIME type per file automatically.
+Or, for a full re-upload of everything (safe: identical keys are skipped):
+
+```powershell
+rclone copy "E:\grinding\r2-staging" r2:icd-posters --progress --transfers 10
+```
 
 Flags explained:
 - `--transfers 10` — 10 parallel uploads (tune down if you hit rate limits)
-- `--s3-no-check-bucket` — skip the bucket existence check (you know it exists)
-- `--header-upload` — sets the correct Cache-Control and MIME type on each object
+- no `--header-upload` — see the note above
+- rclone detects the MIME type per file, so mixed JPG/PNG/PDF is fine
 
 After upload, objects are publicly accessible at:
 ```
 https://posters.icdugm26.app/<r2Key>
-# e.g. https://posters.icdugm26.app/companies/c2-monee/monee-slide-1-a1b2c3d4.webp
+# e.g. https://posters.icdugm26.app/orig/e4-obi/poster-01-46f48834.png
 ```
-
-> If you haven't set up a custom domain yet, use your `r2.dev` subdomain URL and update
-> `R2_PUBLIC_BASE_URL` in the script or the manifest `baseUrl` field.
 
 ---
 
@@ -121,6 +127,27 @@ reads it at build time and ships it as a static JS chunk.
 3. Run `node scripts/prepare-r2-posters.mjs` to hash + stage
 4. Run the rclone upload command above (rclone only uploads new/changed files)
 5. Commit the updated manifest
+
+### Adding a company that is not mapped yet
+
+Both poster scripts skip folders they don't recognise (`skip (unmapped company folder)`),
+so a new company needs an alias first:
+
+1. Add `'<lowercase folder name>': '<companyId>'` to `FOLDER_ALIASES` in
+   `scripts/import-company-posters.mjs` **and** `scripts/prepare-r2-posters.mjs`.
+   The `companyId` must exist in `src/data/ugm-icd-2026/companies.json`.
+2. Name the files so the slug is meaningful (`poster-01.png`, not `Artboard 10`):
+   the slug becomes the download filename.
+3. Copy the source tree into `.tmp/poster-src` (gitignored, visible to the dev
+   container), then run both scripts with:
+   `POSTER_SOURCE_DIR=.tmp/poster-src R2_STAGING_DIR=.tmp/r2-staging`.
+   Overriding `R2_STAGING_DIR` keeps the staged originals inside the repo instead
+   of writing outside the container.
+4. Diff `company-posters.json` and `poster-r2-manifest.json`: the only changes
+   should be the new entries plus `generatedAt`. If an existing `r2Key` changed,
+   the source file was edited — stop and confirm before uploading, otherwise the
+   old object is orphaned.
+5. Upload only the new prefixes with `rclone copy`.
 
 ---
 
