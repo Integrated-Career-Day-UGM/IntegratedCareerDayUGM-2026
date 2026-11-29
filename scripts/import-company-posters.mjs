@@ -27,9 +27,12 @@ const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.t
 const FOLDER_ALIASES = {
   'app group': 'e9-app',
   astra: 'c3-astra',
+  blibli: 'e5-blibli',
   dynapack: 'e12-dynapack',
   elnusa: 'e11-elnusa',
   monee: 'c2-monee',
+  'nindya karya': 'd4-nindya',
+  obi: 'e4-obi',
   ocbc: 'e14-ocbc',
   'ocbc new': 'e14-ocbc',
   odoo: 'c4-odoo',

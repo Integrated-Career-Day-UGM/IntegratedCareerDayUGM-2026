@@ -6,6 +6,7 @@ import {
   getArea,
   getBoothsByArea,
   getTodayDayId,
+  getTodayIso,
   event,
   ui,
 } from '../../lib/data';
@@ -44,7 +45,12 @@ export default function HappeningNow() {
   }, []);
 
   const isToday = selectedDayId === getTodayDayId();
-  const minutes = isToday ? nowMinutes() : -1;
+  // A day before today is fully in the past: every session on it is ended, so
+  // the card greys out instead of advertising a stale "COMING SOON".
+  const selectedDayDate = event.days.find((day) => day.id === selectedDayId)?.date;
+  const todayIso = getTodayIso();
+  const dayIsPast = Boolean(todayIso && selectedDayDate && selectedDayDate < todayIso);
+  const minutes = isToday ? nowMinutes() : dayIsPast ? Number.POSITIVE_INFINITY : -1;
   const deck = buildSessionDeck(selectedDayId, minutes, isToday);
 
   // The event is over after the last day's 17:00 WIB: swap the live card for a

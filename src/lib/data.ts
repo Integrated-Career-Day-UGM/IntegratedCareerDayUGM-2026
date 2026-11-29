@@ -220,12 +220,20 @@ export function getTodayIso(): string | null {
   if (cachedTodayIso !== undefined) return cachedTodayIso;
   cachedTodayIso = null;
   try {
-    cachedTodayIso = new Intl.DateTimeFormat('en-CA', {
+    // formatToParts, not format(): a few engines return a locale-shaped string
+    // (or throw on the options) and the ISO compare silently fails then.
+    const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: event.timezone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-    }).format(new Date());
+    }).formatToParts(new Date());
+    const part = (type: 'year' | 'month' | 'day') =>
+      parts.find((item) => item.type === type)?.value ?? '';
+    const year = part('year');
+    const month = part('month');
+    const day = part('day');
+    cachedTodayIso = year && month && day ? `${year}-${month}-${day}` : null;
   } catch {
     cachedTodayIso = null;
   }

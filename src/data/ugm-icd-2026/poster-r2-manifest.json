@@ -1,6 +1,6 @@
 {
   "baseUrl": "https://posters.icdugm26.app",
-  "generatedAt": "2026-11-27T02:26:07.168Z",
+  "generatedAt": "2026-11-29T04:33:27.708Z",
   "note": "Full-resolution originals served from R2. Display WebP lives in public/posters/companies/.",
   "posters": [
     {
@@ -83,6 +83,24 @@
       "r2Key": "orig/c3-astra/copy-of-4-a3a26134.png",
       "r2Url": "https://posters.icdugm26.app/orig/c3-astra/copy-of-4-a3a26134.png",
       "bytes": 2743272
+    },
+    {
+      "id": "e5-blibli-poster-01",
+      "companyId": "e5-blibli",
+      "originalFile": "BLIBLI/poster-01.png",
+      "ext": "png",
+      "r2Key": "orig/e5-blibli/poster-01-c38c7862.png",
+      "r2Url": "https://posters.icdugm26.app/orig/e5-blibli/poster-01-c38c7862.png",
+      "bytes": 784534
+    },
+    {
+      "id": "e5-blibli-poster-02",
+      "companyId": "e5-blibli",
+      "originalFile": "BLIBLI/poster-02.png",
+      "ext": "png",
+      "r2Key": "orig/e5-blibli/poster-02-0bf5cf1b.png",
+      "r2Url": "https://posters.icdugm26.app/orig/e5-blibli/poster-02-0bf5cf1b.png",
+      "bytes": 2318031
     },
     {
       "id": "e12-dynapack-poster-ugm",
@@ -173,6 +191,141 @@
       "r2Key": "orig/c2-monee/slide-8-53de0501.jpg",
       "r2Url": "https://posters.icdugm26.app/orig/c2-monee/slide-8-53de0501.jpg",
       "bytes": 253894
+    },
+    {
+      "id": "d4-nindya-poster-01",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-01.png",
+      "ext": "png",
+      "r2Key": "orig/d4-nindya/poster-01-2f32e7c0.png",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-01-2f32e7c0.png",
+      "bytes": 1966222
+    },
+    {
+      "id": "d4-nindya-poster-02",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-02.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-02-6eaec65b.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-02-6eaec65b.jpg",
+      "bytes": 410941
+    },
+    {
+      "id": "d4-nindya-poster-03",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-03.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-03-2424c8c1.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-03-2424c8c1.jpg",
+      "bytes": 417889
+    },
+    {
+      "id": "d4-nindya-poster-04",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-04.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-04-7c572dc6.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-04-7c572dc6.jpg",
+      "bytes": 406792
+    },
+    {
+      "id": "d4-nindya-poster-05",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-05.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-05-c075e60d.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-05-c075e60d.jpg",
+      "bytes": 444685
+    },
+    {
+      "id": "d4-nindya-poster-06",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-06.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-06-3e6c4d0a.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-06-3e6c4d0a.jpg",
+      "bytes": 413909
+    },
+    {
+      "id": "d4-nindya-poster-07",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-07.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-07-67d99ee1.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-07-67d99ee1.jpg",
+      "bytes": 376750
+    },
+    {
+      "id": "d4-nindya-poster-08",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-08.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-08-ce24e1b2.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-08-ce24e1b2.jpg",
+      "bytes": 365590
+    },
+    {
+      "id": "d4-nindya-poster-09",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-09.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-09-d8b3d3a2.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-09-d8b3d3a2.jpg",
+      "bytes": 285919
+    },
+    {
+      "id": "d4-nindya-poster-10",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-10.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-10-b0071d17.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-10-b0071d17.jpg",
+      "bytes": 285521
+    },
+    {
+      "id": "d4-nindya-poster-11",
+      "companyId": "d4-nindya",
+      "originalFile": "NINDYA KARYA/poster-11.jpg",
+      "ext": "jpg",
+      "r2Key": "orig/d4-nindya/poster-11-7a4292f2.jpg",
+      "r2Url": "https://posters.icdugm26.app/orig/d4-nindya/poster-11-7a4292f2.jpg",
+      "bytes": 302641
+    },
+    {
+      "id": "e4-obi-poster-01",
+      "companyId": "e4-obi",
+      "originalFile": "OBI/poster-01.png",
+      "ext": "png",
+      "r2Key": "orig/e4-obi/poster-01-c255f0b7.png",
+      "r2Url": "https://posters.icdugm26.app/orig/e4-obi/poster-01-c255f0b7.png",
+      "bytes": 716539
+    },
+    {
+      "id": "e4-obi-poster-02",
+      "companyId": "e4-obi",
+      "originalFile": "OBI/poster-02.png",
+      "ext": "png",
+      "r2Key": "orig/e4-obi/poster-02-dffd0bb2.png",
+      "r2Url": "https://posters.icdugm26.app/orig/e4-obi/poster-02-dffd0bb2.png",
+      "bytes": 1909990
+    },
+    {
+      "id": "e4-obi-poster-03",
+      "companyId": "e4-obi",
+      "originalFile": "OBI/poster-03.png",
+      "ext": "png",
+      "r2Key": "orig/e4-obi/poster-03-46f48834.png",
+      "r2Url": "https://posters.icdugm26.app/orig/e4-obi/poster-03-46f48834.png",
+      "bytes": 1965585
+    },
+    {
+      "id": "e4-obi-poster-04",
+      "companyId": "e4-obi",
+      "originalFile": "OBI/poster-04.png",
+      "ext": "png",
+      "r2Key": "orig/e4-obi/poster-04-6f1bc5db.png",
+      "r2Url": "https://posters.icdugm26.app/orig/e4-obi/poster-04-6f1bc5db.png",
+      "bytes": 1957733
     },
     {
       "id": "e14-ocbc-basa-2026",

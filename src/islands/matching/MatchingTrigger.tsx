@@ -1,34 +1,17 @@
-import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Star } from 'lucide-react';
+import { useTourStep } from '../../lib/map/tour';
 
 /**
  * Job Matcher entry point. Decoupled from the map: it only broadcasts the
  * open event. Magic offset-path border + a yellow ball around the white star,
  * with a desktop hover shimmer.
  *
- * A one-shot hint bubble opens for 2s after mount (so the entry point is
- * discoverable) and closes on the first pointer/key/wheel interaction.
+ * The discoverability bubble is the map tour's second step, so it never stacks
+ * on top of the "Cara Daftar" hint.
  */
 export default function MatchingTrigger() {
-  const [hint, setHint] = useState(true);
-
-  useEffect(() => {
-    if (!hint) return;
-    const timer = window.setTimeout(() => setHint(false), 2000);
-    const hide = () => setHint(false);
-    window.addEventListener('pointerdown', hide);
-    window.addEventListener('keydown', hide);
-    window.addEventListener('wheel', hide, { passive: true });
-    window.addEventListener('touchstart', hide, { passive: true });
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('pointerdown', hide);
-      window.removeEventListener('keydown', hide);
-      window.removeEventListener('wheel', hide);
-      window.removeEventListener('touchstart', hide);
-    };
-  }, [hint]);
+  const hint = useTourStep() === 'job-matcher';
 
   const open = () => {
     window.dispatchEvent(new CustomEvent('icd:open-matching'));
