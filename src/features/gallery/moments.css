@@ -119,6 +119,7 @@
 
 .moments-stage {
   position: relative;
+  z-index: 1;
   height: 100svh;
   overflow: hidden;
   touch-action: none;
@@ -135,11 +136,13 @@
   isolation: isolate;
 }
 
-.moments-sky {
-  position: absolute;
+/* Shared, always-mounted background for the tunnel and the recap. */
+.moments-backdrop {
+  position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
+  pointer-events: none;
   /* Map black → accent → lighter accent (no near-white stop). */
   background: linear-gradient(
     176.15deg,
@@ -163,6 +166,80 @@
   position: absolute;
   inset: 0;
   z-index: 0;
+}
+
+/* Manga speed-lines behind every photo plane. Opacity is a function of the
+   camera progress only (--p): 0 at the start, peaks at 50% while the corridor
+   moves, and fades back out before the end. It stays put when scrolling stops
+   because --p stops changing. */
+.moments-manga {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: calc(
+    min(1, max(0, (var(--p) - 0.05) * 6)) * min(1, max(0, (0.9 - var(--p)) * 6)) * 0.5
+  );
+}
+
+.moments-manga::before,
+.moments-manga::after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: repeating-conic-gradient(
+    from 2deg at 50% 50%,
+    #fff0 0deg,
+    #fff 0.28deg,
+    #fff 0.5deg,
+    #fff0 0.78deg,
+    #fff0 9deg
+  );
+  /* Wide central hole so the title and the nearest photos stay clean. Must be
+     sized off the padded box's smaller side, otherwise the opaque part of the
+     mask lands outside the clipped viewport and no line is ever visible. */
+  mask: radial-gradient(circle closest-side at 50% 50%, #0000 62%, #000 100%);
+  -webkit-mask: radial-gradient(circle closest-side at 50% 50%, #0000 62%, #000 100%);
+  animation: manga-drift 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+.moments-manga::after {
+  background: repeating-conic-gradient(
+    from 7deg at 50% 50%,
+    #fff0 0deg,
+    #fff 0.22deg,
+    #fff 0.4deg,
+    #fff0 0.66deg,
+    #fff0 15deg
+  );
+  animation-duration: 11s;
+  animation-direction: reverse;
+  opacity: 0.6;
+}
+
+@keyframes manga-drift {
+  0%,
+  100% {
+    transform: rotate(-0.8deg) scale(1.02);
+  }
+  50% {
+    transform: rotate(0.8deg) scale(1.08);
+  }
+}
+
+@media (max-width: 767px) {
+  /* One line layer on phones: two full-screen conic gradients are GPU-heavy. */
+  .moments-manga::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moments-manga::before,
+  .moments-manga::after {
+    animation: none;
+  }
 }
 
 .moments-tunnel {
@@ -190,6 +267,7 @@
     clamp(0, calc((var(--out, 1) - var(--p)) * 8), 1)
   );
   transform: translate3d(0, 0, calc(var(--z) + var(--p) * 5600px)) rotate(var(--rot, 0deg))
+    rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
     scale(calc(0.62 + var(--p) * 0.9));
   will-change: transform, opacity;
 }
@@ -199,7 +277,30 @@
   inset: 0;
   display: grid;
   background: #d9e6f7;
+  background-position: center;
+  background-size: cover;
   place-items: center;
+}
+
+/* The real photo fades over the blur-up plate once decoded. */
+.moments-shot-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+.moments-shot-photo.is-loaded {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moments-shot-photo {
+    transition: none;
+  }
 }
 
 .moments-shot-empty {
@@ -428,33 +529,14 @@
 
 .moments-recap {
   position: relative;
+  z-index: 1;
   display: grid;
   min-height: 100svh;
   overflow: hidden;
   padding: clamp(5rem, 12vh, 8rem) 1.5rem 3rem;
-  background: linear-gradient(
-    176.15deg,
-    #09090b 0%,
-    #5b0c28 19%,
-    #a51a48 34%,
-    #e62864 47%,
-    #ff3a77 56.5%,
-    #ff5287 65%,
-    #ff6896 73%,
-    #ff7ca4 80.2%,
-    #ff8daf 86.1%,
-    #ff9bb8 91%,
-    #ffa7c0 95.2%,
-    #ffafc6 98.2%,
-    #ffb4c9 100%
-  );
+  /* Transparent: the shared .moments-backdrop paints the gradient. */
+  background: transparent;
   place-items: center;
-}
-
-.moments-recap-bg {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
 }
 
 .moments-recap-inner {
@@ -647,6 +729,7 @@
        and start the camera at the same scale as desktop. */
     width: min(calc(var(--w) * 1.62), 88%);
     transform: translate3d(0, 0, calc(var(--z) + var(--p) * 5600px)) rotate(var(--rot, 0deg))
+      rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
       scale(calc(0.62 + var(--p) * 0.9));
   }
 
@@ -665,10 +748,182 @@
 
   .moments-shot {
     transform: translate3d(0, 0, var(--z)) rotate(var(--rot, 0deg))
+      rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
       scale(calc(0.62 + var(--p) * 0.9));
   }
 
   .moments-copy {
     transform: scale(var(--copy-scale));
   }
+}
+
+/* ---------- hover tilt + photo lightbox ---------- */
+
+/* Registered so the reset after pointerleave eases instead of snapping. */
+@property --tilt-x {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --tilt-y {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.moments-shot {
+  transition:
+    --tilt-x 220ms ease,
+    --tilt-y 220ms ease;
+}
+
+/* Only the few nearest planes are clickable; the rest stay decorative so a
+   tiny far card can never swallow the click. */
+.moments-shot {
+  pointer-events: none;
+}
+
+.moments-shot.is-interactive {
+  cursor: zoom-in;
+  pointer-events: auto;
+}
+
+/* Canvas speed lines, behind the manga layer and every photo plane. */
+.moments-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+.moments-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  padding: clamp(12px, 3vw, 32px);
+  background: rgb(4 6 16 / 0.78);
+  backdrop-filter: blur(8px);
+  place-items: center;
+  animation: moments-lightbox-in 200ms ease both;
+}
+
+.moments-lightbox img {
+  width: auto;
+  height: auto;
+  max-width: min(94vw, 1400px);
+  max-height: 84dvh;
+  border-radius: 8px;
+  box-shadow: 0 30px 90px -20px rgb(0 0 0 / 0.85);
+  cursor: default;
+  view-transition-name: moment-photo;
+}
+
+.moments-lightbox-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: grid;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: rgb(10 10 14 / 0.72);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  place-items: center;
+}
+
+.moments-lightbox-close:hover {
+  border-color: rgb(255 255 255 / 0.5);
+}
+
+@keyframes moments-lightbox-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Shared-element morph between the tunnel plane and the focused photo. */
+::view-transition-group(moment-photo) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+::view-transition-old(moment-photo),
+::view-transition-new(moment-photo) {
+  animation-duration: 420ms;
+  mix-blend-mode: normal;
+}
+
+@media (max-width: 767px) {
+  .moments-lightbox {
+    padding: 8px;
+  }
+
+  .moments-lightbox img {
+    max-width: 96vw;
+    max-height: 78dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moments-shot {
+    transition: none;
+  }
+
+  .moments-lightbox {
+    animation: none;
+  }
+
+  ::view-transition-group(moment-photo) {
+    animation-duration: 1ms;
+  }
+}
+/* ---------- title backdrop (mobile + tablet) ---------- */
+
+/* The title sits over the corridor on narrow screens. Instead of filtering a
+   full-viewport layer, a 20% box gets the blur and is scaled up by the GPU:
+   filter cost follows the small box, not the screen. Swap the gradient for a
+   photo with `--moments-title-bg: url(...)`. */
+@media (max-width: 1023px) {
+  .moments-copy::before {
+    content: '';
+    position: absolute;
+    top: 33%;
+    left: 20%;
+    width: 20%;
+    height: 20%;
+    z-index: -1;
+    background: var(
+      --moments-title-bg,
+      radial-gradient(circle at 45% 40%, #ffe3ec 0%, #ff9cbb 48%, #7d2a4b 100%)
+    );
+    background-position: 50% 50%;
+    background-size: cover;
+    /* 3px blurred, then scaled 5x: ~15px of visible blur for 1/25 the pixels. */
+    filter: blur(3px) saturate(0.9) brightness(1.02);
+    transform: scale(5);
+    transform-origin: top left;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+/* Switchers lock for the 200ms beat: the active one keeps its contrast, the
+   rest dim so it reads as "busy", not as a broken tab. */
+.moments-tab:disabled,
+.moments-date-num:disabled {
+  cursor: default;
+}
+
+.moments-tab:disabled:not([aria-selected='true']),
+.moments-date-num:disabled:not(.is-active) {
+  opacity: 0.4;
 }

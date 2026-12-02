@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "compress:posters": "node scripts/compress-posters.mjs",
+    "import:moments": "node scripts/import-moments.mjs",
     "sync:data": "node scripts/sync-yaml-data.mjs",
     "sync:posters": "node scripts/sync-company-posters.mjs",
     "r2:prepare": "node scripts/prepare-r2-posters.mjs",
