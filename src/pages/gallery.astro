@@ -3,9 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import MomentsGallery from '../features/gallery/MomentsGallery';
 import { getGalleryDays } from '../features/gallery/data';
 
-// Server-side env read: the bucket base URL never ships unless it is used to
-// compose image URLs for this page. Empty → site-origin keys (skeletons for now).
-const days = getGalleryDays(import.meta.env.R2_PUBLIC_BASE_URL);
+// Photos are committed under public/moments/, so no env/base URL is needed.
+const days = getGalleryDays();
 
 // One or more YouTube IDs for the Rekap carousel, comma/space separated.
 const recapVideoIds = (import.meta.env.PUBLIC_FEATURED_VIDEO_ID ?? '')

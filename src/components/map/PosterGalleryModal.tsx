@@ -24,6 +24,8 @@ type Props = {
   onIndexChange?: (index: number) => void;
   onOpenBooth?: () => void;
   onClose: () => void;
+  /** Shared-element name so a parent modal can morph into this one. */
+  transitionName?: string;
   /** Force the 4:5 frame (e.g. schedule posters) instead of deriving it from
    *  whether a company was passed. */
   portrait?: boolean;
@@ -121,6 +123,7 @@ export default function PosterGalleryModal({
   portrait: portraitOverride,
   showDownload = true,
   actions,
+  transitionName,
 }: Props) {
   const [current, setCurrent] = useState(index);
   const [dragging, setDragging] = useState(false);
@@ -267,6 +270,7 @@ export default function PosterGalleryModal({
         role="dialog"
         aria-modal="true"
         aria-label={`${title} posters`}
+        style={transitionName ? { viewTransitionName: transitionName } : undefined}
         className={cn(
           'relative flex max-h-[calc(100dvh-1rem)] w-full max-w-[980px] flex-col overflow-y-auto rounded-[15px] border-2 border-[#2a2a2e] text-white md:h-[min(84vh,760px)] md:overflow-hidden md:border-4',
           surfaceClasses(1, 6),

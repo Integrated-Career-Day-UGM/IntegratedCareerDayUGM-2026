@@ -246,11 +246,18 @@ export type UiStrings = {
       string,
       { heading: string; headline?: string; subline?: string; body: string; items?: string[]; note?: string }
     >;
-    /** Day-1 attendance block (empty/absent = hidden). */
+    /** Visitor counts per day plus the event total (absent = hidden). */
     attendance?: {
       heading: string;
       unit: string;
-      rows: { label: string; value: string }[];
+      days: {
+        id: string;
+        label: string;
+        ugm: number;
+        nonUgm: number;
+        total: number;
+      }[];
+      overall: { label: string; ugm: number; nonUgm: number; total: number };
     };
     /** Link to the moments gallery page. */
     gallery?: { heading: string; label: string };
