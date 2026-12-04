@@ -17,6 +17,7 @@ import RegisterCtas from '../../components/map/RegisterCtas';
 import PosterGalleryModal from '../../components/map/PosterGalleryModal';
 import SocialLinks from '../../components/map/SocialLinks';
 import CompanyBentoGrid from '../../components/map/CompanyBentoGrid';
+import NumberTicker from '../../components/ui/number-ticker';
 
 const card =
   'group relative flex h-full min-w-0 flex-col overflow-hidden bg-[#0e0e11] p-3 transition-colors duration-200 hover:bg-[#141418]';
@@ -205,21 +206,37 @@ export default function EventInfo() {
               <div className="relative z-10 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#8f8f8f]">
                 {attendance.heading}
               </div>
-              <div className="relative z-10 mt-2 grid grid-cols-3 gap-2">
-                {attendance.rows.map((row, index) => (
-                  <div key={row.label} className="min-w-0">
-                    <div className="truncate text-[0.625rem] text-[#8f8f8f]">
-                      {row.label}
-                    </div>
-                    <div
-                      className="info-enter mt-0.5 flex items-baseline gap-1"
-                      style={{ animationDelay: `${220 + index * 70}ms` }}
-                    >
-                      <span className="font-heading text-[1.125rem] leading-none font-bold text-white tabular-nums md:text-[1rem]">
-                        {row.value}
+              <div className="relative z-10 mt-1 flex items-baseline gap-1.5">
+                <NumberTicker
+                  value={attendance.overall.total}
+                  className="font-heading text-[1.75rem] leading-none font-bold text-white md:text-[1.5rem]"
+                />
+                <span className="text-[0.6875rem] leading-none text-[#a1a1aa]">
+                  {attendance.unit}
+                </span>
+              </div>
+              <div className="relative z-10 mt-2 grid grid-cols-2 gap-2">
+                {attendance.days.map((day, index) => (
+                  <div
+                    key={day.id}
+                    className="info-enter min-w-0 border-t border-[#232326] pt-1.5"
+                    style={{ animationDelay: `${220 + index * 70}ms` }}
+                  >
+                    <div className="flex items-baseline justify-between gap-1">
+                      <span className="truncate text-[0.6875rem] text-[#a1a1aa]">
+                        {day.label}
                       </span>
-                      <span className="text-[0.5625rem] leading-none text-[#71717a]">
-                        {attendance.unit}
+                      <NumberTicker
+                        value={day.total}
+                        className="font-heading text-[1rem] leading-none font-bold text-white"
+                      />
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[0.6875rem] text-[#a1a1aa]">
+                      <span>
+                        UGM <b className="tabular-nums font-semibold text-white">{day.ugm}</b>
+                      </span>
+                      <span>
+                        Non-UGM <b className="tabular-nums font-semibold text-white">{day.nonUgm}</b>
                       </span>
                     </div>
                   </div>

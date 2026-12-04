@@ -10,6 +10,10 @@ interface CtaBarProps {
   icon?: LucideIcon;
   /** Hug the label instead of filling the row (registration pair). */
   fit?: boolean;
+  /** Link target for href CTAs. Defaults to a new tab. */
+  target?: '_blank' | '_self';
+  /** Hover wipe colour; the slab itself stays white. */
+  tone?: 'pink' | 'green';
 }
 
 const slabClass =
@@ -26,6 +30,8 @@ export default function CtaBar({
   onClick,
   icon: Icon = ArrowUpRight,
   fit = false,
+  target = '_blank',
+  tone = 'pink',
 }: CtaBarProps) {
   const classes = cn(slabClass, fit ? 'w-auto min-w-0' : 'w-full');
 
@@ -33,7 +39,8 @@ export default function CtaBar({
     <>
       <span
         aria-hidden="true"
-        className="cta-fill pointer-events-none absolute inset-0 bg-[var(--accent-pink)]"
+        className="cta-fill pointer-events-none absolute inset-0"
+        style={{ backgroundColor: tone === 'green' ? '#38A88E' : 'var(--accent-pink)' }}
       />
       <Icon size={14} strokeWidth={2.4} className="cta-content relative z-10 shrink-0" />
       <span className="cta-content relative z-10 font-heading text-[13px] leading-none font-bold tracking-[-0.1px]">
@@ -45,7 +52,7 @@ export default function CtaBar({
     return (
       <a
         href={href}
-        target="_blank"
+        target={target}
         rel="noreferrer"
         onClick={onClick}
         className={classes}
