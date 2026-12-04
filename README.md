@@ -1,193 +1,250 @@
-# Integrated Career Day
+# Integrated Career Day 2026
 
-[![Release](https://img.shields.io/github/v/release/Erwdev/Integrated-Career-Day-2026?style=flat-square&label=release)](https://github.com/Erwdev/Integrated-Career-Day-2026/releases)
-[![CI](https://img.shields.io/github/actions/workflow/status/Erwdev/Integrated-Career-Day-2026/ci.yml?style=flat-square&label=ci)](https://github.com/Erwdev/Integrated-Career-Day-2026/actions/workflows/ci.yml)
-[![Last commit](https://img.shields.io/github/last-commit/Erwdev/Integrated-Career-Day-2026?style=flat-square)](https://github.com/Erwdev/Integrated-Career-Day-2026/commits)
+[![CI](https://img.shields.io/github/actions/workflow/status/Integrated-Career-Day-UGM/IntegratedCareerDayUGM-2026/ci.yml?style=flat-square&label=ci)](https://github.com/Integrated-Career-Day-UGM/IntegratedCareerDayUGM-2026/actions/workflows/ci.yml)
+[![Last commit](https://img.shields.io/github/last-commit/Integrated-Career-Day-UGM/IntegratedCareerDayUGM-2026?style=flat-square)](https://github.com/Integrated-Career-Day-UGM/IntegratedCareerDayUGM-2026/commits)
+[![Release](https://img.shields.io/github/v/release/Integrated-Career-Day-UGM/IntegratedCareerDayUGM-2026?style=flat-square&label=release)](https://github.com/Integrated-Career-Day-UGM/IntegratedCareerDayUGM-2026/releases)
 
 ![Astro](https://img.shields.io/badge/Astro-5-BC52EE?style=flat-square&logo=astro&logoColor=white)
 ![React](https://img.shields.io/badge/React-Islands-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Content Collections](https://img.shields.io/badge/Content_Collections-BC52EE?style=flat-square)
 ![Zustand](https://img.shields.io/badge/Zustand-433E38?style=flat-square)
-![Zod](https://img.shields.io/badge/Zod-3E67B1?style=flat-square&logo=zod&logoColor=white)
 ![Motion](https://img.shields.io/badge/Motion-005ff9?style=flat-square)
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 ![ESLint](https://img.shields.io/badge/ESLint-4B32C3?style=flat-square&logo=eslint&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-000000?style=flat-square&logo=bun&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-## Getting started
+Static, read-only site for **UGM Integrated Career Days** at GIK UGM: an interactive
+venue map, day schedules, walk-in interviews, company openings, poster galleries, and
+a "Moments" photo tunnel. Everything is generated from YAML/JSON in the repo — no
+backend, no runtime database.
+---
 
-Requires Node 22 (`.nvmrc`) and Docker.
+## Quick start
 
-```bash
-git clone https://github.com/Erwdev/Integrated-Career-Day-2026.git
-cd Integrated-Career-Day-2026
-cp .env.example .env   # PUBLIC_APP_URL is required, the rest are optional
-docker compose -f docker-compose.dev.yaml up
-```
-
-The dev server runs **in the container** on http://localhost:4321 — never on the host (see `AGENTS.md`). One-off scripts run inside it:
+Requires Docker and Node 22 (`.nvmrc`). Bun is the only package manager (`bun.lock`).
 
 ```bash
-docker compose -f docker-compose.dev.yaml exec app npm run <script>
+git clone https://github.com/Integrated-Career-Day-UGM/IntegratedCareerDayUGM-2026.git
+cd IntegratedCareerDayUGM-2026
+cp .env.example .env          # PUBLIC_APP_URL is the only required value
+docker compose -f docker-compose.dev.yaml up   # http://localhost:4321
 ```
 
-The container image runs `bun install` on build; use `npm install` on the host only when intentionally changing dependencies, then commit the updated `package-lock.json`.
+Everything runs **inside the container** (see `AGENTS.md`); the host only gets source
+edits.
 
-Environment variables are validated at startup with Zod (`src/config`) — the build fails fast on a missing `PUBLIC_APP_URL`. Only `PUBLIC_*` variables reach the client; never commit `.env`. See `.env.example` for the full list (analytics endpoint, PostHog).
+```bash
+docker compose -f docker-compose.dev.yaml exec app bun run typecheck
+docker compose -f docker-compose.dev.yaml exec app bun run lint
+docker compose -f docker-compose.dev.yaml exec app bun run test
+docker compose -f docker-compose.dev.yaml exec app bun run build
+```
 
-Production build: `npm run build` then `npm run preview` (run through `docker compose exec app …`).
-
-## Scripts
-
-| Command | Purpose |
+| Script | Purpose |
 | --- | --- |
-| `npm run dev` | Astro dev server on http://localhost:4321 |
-| `npm run build` / `preview` | Build static site to `dist/` / serve it |
-| `npm run check` | `astro check` — types, templates, content (primary signal) |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` / `lint:fix` | ESLint (flat config) |
-| `npm run format` / `format:check` | Prettier, incl. `.astro` + Tailwind class sorting |
-| `npm run test` / `test:watch` | Vitest unit tests |
-| `npm run test:e2e` | Playwright E2E against the built site |
+| `dev` | Astro dev server (clears the Vite dep cache first) |
+| `build` | `sync:data` → `astro build` → strip dev-only bundles |
+| `sync:data` | Regenerate runtime JSON from `LO_data/*.yaml` |
+| `import:moments` | Compress gallery photos into `public/moments/` |
+| `compress:posters` | Compress company posters into `public/posters/companies/` |
+| `r2:prepare` | Hash + stage full-size originals for R2 upload |
+| `sync:posters` | Fill `posterUrl` from local poster files |
+| `typecheck` / `lint` / `check` | `tsc` / ESLint / `astro check` |
+| `test` / `test:e2e` | Vitest / Playwright |
+
+---
 
 ## Project structure
 
 ```text
-Integrated-Career-Day-2026/
-  .agents/                     # AI agent workspace (prompts, skills, rules.md)
-  .github/workflows/           # CI (ci.yml), CodeQL (codeql.yml), dependabot
-  docs/                        # Product and process records
-    PRODUCT.md                 # Confirmed product truth (impeccable init)
-    PRD.md                     # Product requirements
-    BACKLOG.md / TODO.md / todo-polish.md  # Work tracking
-    decisions/                 # ADR-001 (Astro over Next.js), ADR-002 (no persistence)
-    ownership/                 # Who owns which feature
-    screenshots/               # UI references: inbox/ raw, reference/ curated
-    assets/fonts/              # Source font files (served copies in public/fonts)
-  e2e/                         # Playwright: fixtures/, page-objects/, specs/
-  public/                      # Fonts, icons, images
-  src/
-    pages/                     # Layer 1: routing only
-      index.astro              # Landing page (currently redirects to /map)
-      map.astro                # Interactive venue map page
-      404.astro                # Not-found page
-    layouts/                   # Shared HTML shells (BaseLayout)
-    views/                     # Layer 2: page composition, no business logic
-      landing/                 # Landing composition (scaffolded, empty)
-    features/                  # Layer 3: closed domain modules, one owner each
-      _template/               # Copy to start a new feature
-        components/  hooks/  schemas/  store/  types/  index.ts
-      sponsors/  gallery/  schedule/  registration/  faq/  companies/
-                               # Landing sections (scaffolded, empty)
-    components/                # Layer 4: design system
-      ui/                      # Fluid Functionalism kit + primitives
-      layout/                  # Site shell
-      shared/                  # Reused by more than one feature
-      map/                     # Map widgets (zoom, compass, tooltip)
-    islands/                   # React islands mounted with client:* directives
-                               # MapLibreMap, MapSidebar, MobileBottomSheet,
-                               # VenueList, BoothDetail, TrackSwitcher, …
-    hooks/                     # Shared React hooks (app + Fluid Functionalism)
-    content/                   # Astro Content Collections (placeholder)
-    stores/                    # Zustand stores for islands (mapStore)
-    styles/
-      base/global.css          # Main CSS entry: tokens + base styles
-      tokens/                  # Reserved for split token files
-    lib/                       # Infrastructure (telemetry/, utils/)
-    config/                    # Env variable validation with Zod
-    types/                     # Shared types
-    test/                      # Vitest setup (jest-dom matchers)
-  docker-compose.dev.yaml      # Dev container (see Getting started)
-  astro.config.mjs · tsconfig.json · vitest.config.ts · playwright.config.ts
-  eslint.config.mjs · prettier.config.mjs · .nvmrc (Node 22)
+.
+├─ src/
+│  ├─ pages/                 # routing only: map, gallery, index, 404, 500, robots
+│  ├─ layouts/               # BaseLayout (head, fonts, meta)
+│  ├─ views/landing/         # landing composition (scaffolded)
+│  ├─ features/
+│  │  ├─ gallery/            # Moments tunnel (photos, speed lines, lightbox)
+│  │  └─ {sponsors,schedule,registration,faq,companies,...}
+│  ├─ islands/
+│  │  ├─ map/                # MapSidebar, MobileBottomSheet, MapLibreMap, BoothDetail,
+│  │  │                      # TrackSwitcher, RegisterLinks, EventEndModal, AlurDaftarModal
+│  │  └─ matching/           # Job Matcher
+│  ├─ components/
+│  │  ├─ map/                # poster folders, gallery modal, CTA bar, KPI tiles
+│  │  └─ ui/                 # primitives (tooltip, tabs, number ticker, …)
+│  ├─ data/ugm-icd-2026/
+│  │  ├─ LO_data/*.yaml      # SOURCE: booths, openings, sessions, walk-in
+│  │  └─ *.json              # GENERATED: companies, career-fair, sessions, moments…
+│  ├─ lib/                   # data access, telemetry, map helpers
+│  ├─ stores/                # Zustand (mapStore, persisted bookmarks)
+│  └─ styles/                # tokens + global CSS
+├─ public/                   # fonts, map art, posters, moments, empty states
+├─ scripts/                  # data sync + image pipelines (bun/node)
+├─ docs/                     # product, R2 sync, gallery, ADRs
+├─ docker-compose.dev.yaml   # dev container
+└─ astro.config.mjs · tsconfig.json · vitest.config.ts · playwright.config.ts
 ```
 
-## Tech stack
+---
 
-| Area | Tool | Purpose |
-| --- | --- | --- |
-| Framework | Astro 5 | Static-first pages, islands architecture |
-| Interactive islands | React 19 + `@astrojs/react` | Mounted in `src/islands` with `client:*` |
-| State | Zustand | Client state for islands; default to React state |
-| Validation | Zod | Content schemas, forms, environment variables |
-| Styling | Tailwind CSS v4 (`@tailwindcss/vite`) | CSS-first utilities driven by design tokens |
-| Class helpers | clsx + tailwind-merge | Safe merging of conditional classes |
-| Animation | Motion | Island transitions (Fluid Functionalism springs) |
-| Unit tests | Vitest + Testing Library | Islands and shared logic |
-| E2E | Playwright | Browser tests in `e2e/` |
-| Quality | ESLint (flat), `astro check`, Prettier | Linting and type checking |
-| CI/CD | GitHub Actions | Install, audit, lint, check, test, build, E2E |
+## Ingestion pipeline
 
-Deliberately not included in v1 (see `ADR-002`): `@astrojs/mdx`, `@tanstack/react-query`, `msw` — reintroduced only alongside a real backend.
+Content is authored as YAML, compiled to JSON at build time, then read statically by
+the islands. Images follow the same rule: pre-compressed into `public/`, originals
+stay outside the repo.
 
-## Architecture rules
+```mermaid
+flowchart LR
+  subgraph Content
+    Y["LO_data/*.yaml<br/>booths · openings · sessions · walk-in"]
+    S["bun run sync:data"]
+    J["companies.json · career-fair.json<br/>walk-in-sessions.json · stage-sessions.json"]
+    Y --> S --> J
+  end
 
-Enforced by review, ESLint import rules, and `astro check`.
+  subgraph Display assets
+    P["company poster files"]
+    IP["compress:posters"]
+    W["public/posters/companies/*.webp<br/>+ company-posters.json"]
+    P --> IP --> W
 
-1. `src/pages` contains routing only; each `.astro` file composes a view from `src/views` and renders nothing else.
-2. `src/views` composes features and shared components; no business logic.
-3. `src/features/<name>` is a closed module with a public API through `index.ts`. Features must not import each other — share through `src/components/shared` or `src/lib`.
-4. `src/islands` is the only place framework components live. `.astro` files mount islands with `client:*` (`client:idle`, `client:visible`, `client:load`) based on how soon interactivity is needed.
-5. `src/components/ui` holds design-system primitives. Use `.astro` for pure presentation, `.tsx` only when stateful. Search existing components before writing a new one.
-6. Style values come only from tokens in `src/styles`. Never hardcode colors, spacing, font sizes, shadows, or radii.
-7. Default to local React state inside a single island; Zustand only for cross-island state.
-8. Event content is JSON-driven (`src/data/ugm-icd-2026/`) and editable without code changes. No client-side fetching or API client until a backend exists.
-9. Validate every input with Zod: content schemas, form payloads (`src/features/<name>/schemas`), env vars (`src/config`).
-10. This site is read-only: no server endpoints, webhooks, or authenticated mutations. If a backend is added later, create `src/pages/api`, switch `output` to `hybrid`/`server`, and record it in a new ADR.
-11. Images use Astro's `<Image>` from `astro:assets`; videos embed through `react-youtube` iframes.
+    M["mementos/day1 · day2"]
+    IM["import:moments"]
+    G["public/moments/day-*/*.avif|webp<br/>+ moments.json"]
+    M --> IM --> G
+  end
 
-## Team workflow
+  subgraph Originals (downloads)
+    R2P["prepare-r2-posters"]
+    T[".tmp/r2-staging/orig/<companyId>"]
+    R["Cloudflare R2<br/>posters.icdugm26.app"]
+    R2P --> T --> R
+  end
 
-- One person owns one feature folder, island, or component folder; ownership lives in `docs/ownership/`.
-- `src/views` are integration points — only the integration owner edits them.
-- Branches: `feat/`, `fix/`, `chore/`, `docs/`, `test/`. Commits follow Conventional Commits (e.g. `feat(venue-map): add zoom controls`).
-- Every PR: clear scope, linked issue, screenshots for visible UI changes, passing checks, small size.
-
-## Working with AI agents
-
-`AGENTS.md` (repo root) is the entry point: process/container rules, documentation map, and the Figma workflow. `.agents/` holds coding rules, prompts, skills, and the architecture graph for import-violation checks. Agents work inside the folders they own, reuse existing components and tokens, and never change the lockfile or files outside their ownership without review.
-
-## Testing
-
-| Type | Location | Tooling |
-| --- | --- | --- |
-| Island / unit tests | Next to the source (`*.test.tsx`) | Vitest + Testing Library |
-| Shared setup | `src/test/` (`setup.ts`, `test-utils.tsx`) | jest-dom matchers |
-| E2E | `e2e/specs/` per user journey | Playwright against `astro preview` |
-
-E2E builds the site and serves it via `astro preview` on port 4321; `reuseExistingServer: true` lets you keep a local server running between iterations.
-
-## CI/CD
-
-`ci.yml` runs on every PR and push to `main`, in order: install (`npm ci`) → `npm audit` (high/critical fails) → lint → typecheck → `astro check` → unit tests → build (uploads `dist/`) → E2E against the artifact. A PR merges only when the aggregate `ci-passed` check is green. CodeQL runs separately in `codeql.yml`; Dependabot watches npm packages and Actions.
-
-## Releases
-
-Semver + Conventional Commits: `fix:` → patch, `feat:` → minor, `feat!:`/breaking footer → major. To cut a release: green `main`, update `CHANGELOG.md`, bump `package.json`, tag, publish:
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-gh release create v0.1.0 --generate-notes
+  J --> D["src/lib/data.ts"]
+  W --> D
+  G --> GD["gallery page"]
+  D --> UI["map · info · openings · KPI"]
 ```
 
-## Security
+- **Source of truth** for schedule/companies is `src/data/ugm-icd-2026/LO_data/`.
+  Run `sync:data` after editing; `build` runs it automatically.
+- **Posters**: compressed WebP/AVIF are committed under `public/` and served by
+  Vercel. Full-resolution originals are served from R2 (content-addressed keys).
+- **Gallery**: 52 photos → 208 AVIF/WebP files (~18 MB), committed; no bucket.
 
-- `package-lock.json` is committed; versions are pinned exactly (`save-exact` in `.npmrc`, `engine-strict` on Node).
-- CI audits every PR; CodeQL and Dependabot run continuously.
-- The static build has no server surface. If an endpoint or authenticated mutation is ever added: validate inputs with Zod, rate-limit, and verify webhook HMAC signatures first.
+---
 
-## Contributing
+## Job Matcher pipeline
 
-1. Pick or open an issue; confirm your folder in `docs/ownership/`.
-2. Branch from `main`, build inside your own folder, follow the architecture rules.
-3. Run `npm run lint`, `typecheck`, `check`, `format:check`, `test` (in the container).
-4. Open a PR with a clear description and screenshots for UI changes.
+A 12-question quiz ("Coba AI Job Matcher") ranks the 96 listed roles **in the browser**.
+The corpus and the scorer are dynamically imported, so the map never pays for them.
 
-## License
+```mermaid
+flowchart LR
+  Q["12 questions<br/>profile + interests"] --> A["Answers"]
+  A --> C["buildCandidate()<br/>axes: tech · data · biz · ops · people · create"]
+  C --> S["recommend(answers, corpus)<br/>eligibility .35 · major .25 · interest .25 · fit .15"]
+  S --> P["penalties + blocking rules<br/>campus · level · stage · location · type"]
+  P --> D["data-quality factor<br/>poster 1.0 · web 0.9 · inferred 0.6"]
+  D --> R["top 3 roles + confidence<br/>data .30 · coverage .20 · margin .30 · clarity .20"]
+```
 
-No license declared yet — add one before the first public release.
+- **Corpus** — `src/data/icd-matching.json`: 12 questions, 14 majors with a related-major
+  map, 96 roles, and every weight in `params`.
+- **Scoring** — `src/lib/matching/scorer.ts`: weighted aspects, gap penalties, hard
+  blocking rules, then a high/medium/low confidence per card.
+- **Lazy** — `loadCorpus()` / `loadScorer()` import only when the modal opens.
+- **Deterministic** — same answers give the same ranking; no network call, no model.
+- **Analytics sidecar** — the event hook exists but is inert (see planned items).
+
+---
+
+## Analytics pipeline (planned, not implemented)
+
+The design for turning Job Matcher completions into a public dashboard. **None of this
+ships today** — `src/lib/analytics.ts` is a typed no-op and the only live telemetry is
+Grafana Faro on `/map`. Full spec: [`docs/jobmatcher-pipeline-de.md`](docs/jobmatcher-pipeline-de.md).
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    M["MatchingModal<br/>quiz finished"] --> S["sidecar<br/>non-PII payload · FNV-1a event_id<br/>40 plays cap · ?mode=booth bypass"]
+    S --> T["analytics transport<br/>sendBeacon / fetch keepalive<br/>offline queue"]
+  end
+
+  subgraph Edge
+    W["Cloudflare Worker /ingest<br/>CORS allowlist · size guard<br/>field whitelist + type check<br/>flatten to one row"]
+  end
+
+  subgraph Lake
+    R2["R2 raw<br/>jobfair/raw/client_date=YYYY-MM-DD/&lt;event_id&gt;.json"]
+    D["MotherDuck (DuckDB)<br/>read_json_auto from R2<br/>view mart_jobfair: dedupe event_id<br/>cap 40 plays/player · cleanse"]
+  end
+
+  subgraph BI
+    P["Preset / Superset<br/>public dashboard · TTL 30–60s"]
+  end
+
+  T --> W --> R2 --> D --> P
+```
+
+- **Zero PII** — no names, emails, phone numbers, or raw IPs; identity is a random
+  `player_id` plus a deterministic `event_id` (`sessionId_answerFingerprint`).
+- **Retry-safe** — the R2 object key is derived from `event_id`, so a retry overwrites
+  instead of duplicating.
+- **One Big Table** — MotherDuck exposes a single `mart_jobfair` view (dedupe + play cap
+  + cleansing) rather than a star schema, which suits DuckDB's columnar engine on the
+  free tier.
+- **Cost** — Worker + R2 + MotherDuck free tiers; no queue, no scheduler, no Terraform.
+
+To activate it later: set the Worker URL in `PUBLIC_ANALYTICS_ENDPOINT`, implement the
+sidecar, and re-enable the transport that is currently stubbed out.
+
+---
+
+## Uploading to R2
+
+Originals are hashed into `.tmp/r2-staging/orig/<companyId>/` by `r2:prepare`, then
+copied with rclone. Bucket rules already set cache headers and download disposition,
+so no per-upload flags are needed.
+
+```powershell
+# 1. bring the originals inside the repo so the container can read them
+robocopy "E:\…\posters" ".tmp\poster-src" /E
+
+# 2. hash + stage (writes content-addressed keys to .tmp/r2-staging)
+docker compose -f docker-compose.dev.yaml exec app sh -c `
+  "POSTER_SOURCE_DIR=.tmp/poster-src R2_STAGING_DIR=.tmp/r2-staging bun run r2:prepare"
+
+# 3. upload only new prefixes
+rclone copy ".tmp\r2-staging\orig" "r2:icd-posters/orig" --progress
+```
+
+Only **new prefixes** need uploading; identical keys are skipped. Never use
+`rclone sync` (it can delete bucket objects). Full runbook: [`docs/r2-sync.md`](docs/r2-sync.md).
+
+---
+
+## Not implemented but planned
+
+- **Automated R2 upload** — `r2:prepare` stages files, but the rclone copy is manual.
+- **Content editing UI / CMS** — YAML edits + `sync:data` only.
+- **Server API layer** — site is static (`output: 'static'`); no endpoints or auth.
+- **Analytics → DuckDB → dashboard** — the Worker/R2/MotherDuck/Preset chain described
+  above; today the transport is a no-op and only Grafana Faro (map page) sends telemetry.
+- **E2E in CI** — Playwright runs locally; CI stops at typecheck/lint/build.
+- **Live attendance feed** — visitor counts are static values edited by hand.
+
+---
+
+## Notes
+
+- `.env` is git-ignored; only `PUBLIC_*` variables reach the browser.
+- Source maps are disabled; builds strip dev-only islands (`strip-dev-assets.mjs`).
+- Process rules for AI agents live outside this README (`AGENTS.md`, `.agents/`) so the
+  repo front page stays about the code.
