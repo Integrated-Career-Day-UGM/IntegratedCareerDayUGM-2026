@@ -6,7 +6,7 @@ import CompassButton from '../../components/map/CompassButton';
 import { Tooltip } from '../../components/ui/tooltip';
 import { useMapStore } from '../../stores/mapStore';
 import { openInfoAt } from '../../lib/map/openInfoAt';
-import { startTour, useTourStep } from '../../lib/map/tour';
+import { startTour, stopTour, useTourStep } from '../../lib/map/tour';
 import { ui } from '../../lib/data';
 
 type MapControlsProps = {
@@ -28,14 +28,24 @@ function MapControls({ mapRef, compassNeedleRef, fitHall }: MapControlsProps) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const start = () => {
+      // A modal owns the screen: wait for it, then tour.
+      if (document.documentElement.dataset.icdModal) {
+        window.addEventListener('icd:modal-closed', start, { once: true });
+        return;
+      }
       // Desktop has no visible help button, so its tour starts at Job Matcher.
       const desktop = !window.matchMedia('(max-width: 767px)').matches;
       startTour(desktop ? ['job-matcher', 'qr'] : undefined);
     };
+    const halt = () => stopTour();
+    window.addEventListener('icd:modal-open', halt);
     const win = window as Window & { __icdSplashDone?: boolean };
     if (win.__icdSplashDone) start();
     else window.addEventListener('icd:splash-done', start, { once: true });
-    return () => window.removeEventListener('icd:splash-done', start);
+    return () => {
+      window.removeEventListener('icd:splash-done', start);
+      window.removeEventListener('icd:modal-open', halt);
+    };
   }, []);
 
   return (

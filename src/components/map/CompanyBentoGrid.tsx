@@ -5,6 +5,7 @@ import { useMapStore } from '../../stores/mapStore';
 import useHoverCard from '../../hooks/map/useHoverCard';
 import PosterGalleryModal from './PosterGalleryModal';
 import type { Company } from '../../types/map';
+import { cn } from '../../lib/utils/cn';
 
 function CompanyCard({
   company,
@@ -82,18 +83,28 @@ function CompanyCard({
  * cells (no rounded cards, no glow). Each cell is a poster thumbnail; the
  * whole cell opens that company's gallery.
  */
-export default function CompanyBentoGrid({ companies }: { companies: Company[] }) {
+export default function CompanyBentoGrid({
+  companies,
+  onOpenCompany,
+  stagger = false,
+}: {
+  companies: Company[];
+  /** Let the caller own the gallery modal (e.g. to morph containers). */
+  onOpenCompany?: (company: Company) => void;
+  /** Pop the cells in sequence when the view mounts. */
+  stagger?: boolean;
+}) {
   const [gallery, setGallery] = useState<Company | null>(null);
   const selectBooth = useMapStore((s) => s.selectBooth);
 
   return (
     <div className="overflow-hidden border border-line bg-[#232326]">
-      <div className="grid grid-cols-3 gap-px">
+      <div className={cn('grid grid-cols-3 gap-px', stagger && 'bento-stagger')}>
         {companies.map((company) => (
           <CompanyCard
             key={company.id}
             company={company}
-            onOpen={() => setGallery(company)}
+            onOpen={() => (onOpenCompany ? onOpenCompany(company) : setGallery(company))}
           />
         ))}
       </div>

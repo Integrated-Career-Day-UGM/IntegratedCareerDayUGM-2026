@@ -77,14 +77,24 @@ const batchStart = (index: number) => {
   return Math.min(0.94, BATCH_START[BATCH_START.length - 1] + (batch - 4) * 0.16);
 };
 
-/** When a plane has faded back out (mirrors the CSS `--out` term). */
-const fadeOutAt = (index: number) => Math.min(1, (900 - planeFor(index).z) / 5600);
+/**
+ * The last planes of the corridor are held open: without this they fade out
+ * just before p = 1 and the tunnel ends on an empty screen. Everything else
+ * keeps the depth-based fade (not capped at 1, so deep planes survive p = 1).
+ */
+const LAST_PLANES_HELD = 5;
+const HELD_FADE_OUT = 1.25;
+
+const fadeOutAt = (index: number, total: number) =>
+  index >= total - LAST_PLANES_HELD
+    ? HELD_FADE_OUT
+    : Math.max(0, (900 - planeFor(index).z) / 5600);
 
 /** Same opacity the CSS computes, so hit-testing can follow what is on screen. */
-const planeOpacity = (index: number, p: number) =>
+const planeOpacity = (index: number, p: number, total: number) =>
   Math.min(
     Math.min(1, Math.max(0, (p - batchStart(index)) * 40)),
-    Math.min(1, Math.max(0, (fadeOutAt(index) - p) * 8)),
+    Math.min(1, Math.max(0, (fadeOutAt(index, total) - p) * 8)),
   );
 
 /** At most this many planes accept a click, so tiny far cards never steal it. */
@@ -93,7 +103,7 @@ const MAX_CLICKABLE = 4;
 function pickInteractive(p: number, total: number): number[] {
   const ranked: { index: number; vis: number }[] = [];
   for (let index = 0; index < total; index += 1) {
-    const vis = planeOpacity(index, p);
+    const vis = planeOpacity(index, p, total);
     if (vis > 0.15) ranked.push({ index, vis });
   }
   ranked.sort((a, b) => b.vis - a.vis);
@@ -132,10 +142,10 @@ const canViewTransition = (doc: ViewTransitionDocument) =>
 function planeWindow(p: number, total: number): PlaneWindow {
   let first = 0;
   while (first < total && batchStart(first) > p + WINDOW_MARGIN) first += 1;
-  while (first < total && fadeOutAt(first) < p - WINDOW_MARGIN) first += 1;
+  while (first < total && fadeOutAt(first, total) < p - WINDOW_MARGIN) first += 1;
 
   let last = total - 1;
-  while (last > first && fadeOutAt(last) < p - WINDOW_MARGIN) last -= 1;
+  while (last > first && fadeOutAt(last, total) < p - WINDOW_MARGIN) last -= 1;
   while (last > first && batchStart(last) > p + WINDOW_MARGIN) last -= 1;
 
   // Decoded bitmaps are megabytes each; never keep more than a screenful alive.
@@ -164,6 +174,7 @@ function MomentShot({
   image,
   active = true,
   interactive = false,
+  held = false,
   onOpen,
 }: {
   plane: ReturnType<typeof planeFor>;
@@ -171,11 +182,14 @@ function MomentShot({
   image?: GalleryImage;
   active?: boolean;
   interactive?: boolean;
+  /** Last planes of the corridor: they stay visible at the very end. */
+  held?: boolean;
   onOpen?: (image: GalleryImage, el: HTMLElement) => void;
 }) {
   // The camera plane sits at z = 1200px; start fading a card out once it is
   // ~900px out so near planes never balloon across the whole viewport.
-  const fadeOut = Math.min(1, (900 - plane.z) / 5600);
+  // Held planes never fade out; the rest keep the depth-based ramp.
+  const fadeOut = held ? HELD_FADE_OUT : Math.max(0, (900 - plane.z) / 5600);
   const shotRef = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -360,6 +374,12 @@ export default function MomentsGallery({
   recapVideoIds: string[];
 }) {
   const [tab, setTab] = useState<TabId>('d1');
+
+  // /gallery?day=2 opens on day 2 (static output, so read the query here).
+  useEffect(() => {
+    const day = new URLSearchParams(window.location.search).get('day');
+    if (day === '1' || day === '2') setTab(`d${day}` as TabId);
+  }, []);
   const [run, setRun] = useState(0);
   const [burst, setBurst] = useState(0);
   const [ended, setEnded] = useState(false);
@@ -757,6 +777,7 @@ export default function MomentsGallery({
                   image={image ?? undefined}
                   active={index >= shotWindow.first && index <= shotWindow.last}
                   interactive={interactive.includes(index)}
+                  held={index >= total - LAST_PLANES_HELD}
                   onOpen={openShot}
                 />
               ))}

@@ -64,7 +64,9 @@
    from the title instead of matching the day-view button. */
 .moments-recap-inner .moments-back {
   align-self: center;
-  margin-top: 0;
+  /* A viewport-relative margin here pushed the link half a screen away; sit a
+     single step under the title instead. */
+  margin-top: clamp(0.5rem, 1.2vh, 0.9rem);
   font-size: clamp(10px, 0.9vw, 12px);
 }
 
@@ -722,6 +724,7 @@
   .moments-back {
     align-self: flex-start;
     min-height: 44px;
+    margin-top: 0.2em;
   }
 
   .moments-shot {
@@ -897,8 +900,11 @@
   .moments-copy::before {
     content: '';
     position: absolute;
-    top: 33%;
-    left: 20%;
+    /* Centered small box: scale(5) about the centre expands it to exactly the
+       copy box, so the blur lands behind the title instead of drifting off to
+       the bottom-right (top-left origin left it anchored at 20%/33%). */
+    top: 50%;
+    left: 50%;
     width: 20%;
     height: 20%;
     z-index: -1;
@@ -909,10 +915,10 @@
     background-position: 50% 50%;
     background-size: cover;
     /* 3px blurred, then scaled 5x: ~15px of visible blur for 1/25 the pixels. */
-    filter: blur(3px) saturate(0.9) brightness(1.02);
-    transform: scale(5);
-    transform-origin: top left;
-    opacity: 0.4;
+    filter: blur(3px) saturate(0.9) brightness(0.1);
+    transform: translate(-50%, -50%) scale(5);
+    transform-origin: center;
+    opacity: 0.1;
     pointer-events: none;
   }
 }
@@ -926,4 +932,13 @@
 .moments-tab:disabled:not([aria-selected='true']),
 .moments-date-num:disabled:not(.is-active) {
   opacity: 0.4;
+}
+
+/* ---------- recap spacing ---------- */
+
+/* The tab bar is fixed, so the panel's own box cannot know how tall it is.
+   Reserve its height plus a real gap, otherwise the eyebrow sits under it on
+   short desktop windows. */
+.moments-recap {
+  padding-top: calc(clamp(12px, 3vh, 28px) + 4rem + 1.5rem);
 }

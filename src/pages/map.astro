@@ -15,6 +15,7 @@ import MapSplash from '../islands/map/MapSplash';
 import MatchingTrigger from '../islands/matching/MatchingTrigger';
 import MatchingModal from '../islands/matching/MatchingModal';
 import AlurDaftarModal from '../islands/map/AlurDaftarModal';
+import EventEndModal from '../islands/map/EventEndModal';
 import MobileDayPicker from '../islands/map/MobileDayPicker';
 import BrandLockup from '../components/map/BrandLockup';
 import { event, ui } from '../lib/data';
@@ -215,6 +216,7 @@ const eventJsonLd = {
 
       {/* "Cara Daftar" poster carousel — opened from map controls / info. */}
       <AlurDaftarModal client:load />
+        <EventEndModal client:idle />
 
       {/* DEV-only mobile layout tuner (drag + scale + copy values). */}
       {DEV_TOOLS && <MobileLayoutTuner client:only="react" />}

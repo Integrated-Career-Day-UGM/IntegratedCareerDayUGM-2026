@@ -199,13 +199,13 @@
       }
     },
     "attendance": {
-      "heading": "Pengunjung Day 1",
+      "heading": "Pengunjung",
       "unit": "peserta",
-      "rows": [
-        { "label": "UGM", "value": "841" },
-        { "label": "Non-UGM", "value": "576" },
-        { "label": "Total", "value": "1.417" }
-      ]
+      "days": [
+        { "id": "d1", "label": "Day 1", "ugm": 841, "nonUgm": 576, "total": 1417 },
+        { "id": "d2", "label": "Day 2", "ugm": 753, "nonUgm": 481, "total": 1234 }
+      ],
+      "overall": { "label": "Total pengunjung", "ugm": 1594, "nonUgm": 1057, "total": 2651 }
     },
     "gallery": {
       "heading": "Galeri Momen",
@@ -216,7 +216,7 @@
     "title": "ICD Poster",
     "companyTitle": "Lihat Poster",
     "hint": "Tap to explore",
-    "loading": "Loading posters…",
+    "loading": "Loading posters…",  
     "count": "{count} posters",
     "close": "Close poster",
     "previous": "Previous poster",

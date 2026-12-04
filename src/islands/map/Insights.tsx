@@ -4,6 +4,7 @@ import { useMapStore } from '../../stores/mapStore';
 import KpiTile from '../../components/map/kpi/KpiTile';
 import type { KpiData } from '../../components/map/kpi/KpiTile';
 import TopTile from '../../components/map/kpi/TopTile';
+import NumberTicker from '../../components/ui/number-ticker';
 import InsightsSkeleton from '../../components/map/kpi/InsightsSkeleton';
 import {
   ui,
@@ -16,7 +17,6 @@ import {
 } from '../../lib/data';
 
 /** Swift-Charts-like categorical palette for the sector bars only. */
-const SECTOR_COLORS = ['#5b8def', '#4fc3a1', '#f2a65a', '#9b8cff', '#e5657a', '#4fc3d9'];
 /** One accent per remaining KPI chart. */
 const KPI_COLORS = ['#ff2d6f', '#5b8def'];
 
@@ -156,14 +156,6 @@ export default function Insights({ loading = false }: { loading?: boolean }) {
   const cards = ui.insights.cards;
   const copy = ui.insights.kpi;
   const attendance = ui.info.attendance;
-  const attendanceRows = (attendance?.rows ?? [])
-    .filter((row) => row.label.toLowerCase() !== 'total')
-    .map((row) => ({
-      label: row.label,
-      value: Number(row.value.replace(/\D/g, '')),
-    }));
-  const attendanceTotal =
-    attendanceRows.reduce((total, row) => total + row.value, 0) || 1;
 
   // Derived distributions are memoized so reconciliation does not re-walk
   // every session on each render.
@@ -354,36 +346,25 @@ export default function Insights({ loading = false }: { loading?: boolean }) {
 
       {/* Companies per sector — rounded Swift-Charts-style horizontal bars. */}
       <div className="section-label mt-5 mb-2.5">{ui.insights.sectorsLabel}</div>
-      <div className="panel-list p-2">
-        <div className="space-y-2">
+      <div className="panel-list p-3">
+        <div className="space-y-2.5">
           {SECTOR_CHART.map((row, index) => (
             <div
               key={`${row.label}-${index}`}
-              className="flex items-center gap-2.5 px-1"
+              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_1.5rem] items-center gap-3"
             >
-              <span
-                className="w-[6.75rem] shrink-0 truncate text-[11px] text-ink-body"
-                title={row.label}
-              >
+              <span className="truncate text-[11.5px] text-[#d4d4d8]" title={row.label}>
                 {row.label}
               </span>
               <span
-                className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-[#1f1f23]"
+                className="relative h-1.5 overflow-hidden rounded-full bg-[#232329]"
                 title={`${row.label}: ${row.companies} companies`}
               >
-                {[25, 50, 75].map((mark) => (
-                  <span
-                    key={mark}
-                    aria-hidden="true"
-                    className="absolute inset-y-0 border-l border-white/[0.05]"
-                    style={{ left: `${mark}%` }}
-                  />
-                ))}
                 <motion.span
-                  className="absolute inset-y-0 left-0 rounded-full"
+                  className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent-pink)]"
                   initial={reduceMotion ? false : { width: 0, opacity: 0 }}
                   animate={{
-                    width: `${Math.max(4, Math.round((row.companies / SECTOR_MAX) * 100))}%`,
+                    width: `${Math.max(6, Math.round((row.companies / SECTOR_MAX) * 100))}%`,
                     opacity: 1,
                   }}
                   transition={
@@ -391,18 +372,14 @@ export default function Insights({ loading = false }: { loading?: boolean }) {
                       ? { duration: 0 }
                       : {
                           type: 'spring',
-                          duration: 0.18,
+                          duration: 0.2,
                           bounce: 0,
-                          delay: index * 0.06,
+                          delay: index * 0.05,
                         }
                   }
-                  style={{
-                    backgroundColor:
-                      SECTOR_COLORS[index % SECTOR_COLORS.length],
-                  }}
                 />
               </span>
-              <span className="w-6 shrink-0 text-right text-[11px] tabular-nums text-[#8f8f8f]">
+              <span className="text-right font-heading text-[11.5px] font-semibold tabular-nums text-white">
                 {row.companies}
               </span>
             </div>
@@ -410,50 +387,71 @@ export default function Insights({ loading = false }: { loading?: boolean }) {
         </div>
       </div>
 
-      {/* Visitors: one stacked bar (UGM / Non-UGM) for the day. */}
-      {attendance && attendanceRows.length > 0 && (
+      {/* Visitors: Swift-Charts-style rows, one per day plus the event total. */}
+      {attendance && attendance.days.length > 0 && (
         <>
           <div className="section-label mt-5 mb-2.5">{attendance.heading}</div>
-          <div className="panel-list p-2">
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#1f1f23]">
-              {attendanceRows.map((row, index) => (
-                <span
-                  key={row.label}
-                  className="chart-boot h-full transition-[width] duration-500"
-                  style={{
-                    width: `${(row.value / attendanceTotal) * 100}%`,
-                    backgroundColor: SECTOR_COLORS[index % SECTOR_COLORS.length],
-                    animationDelay: `${index * 90}ms`,
-                  }}
-                />
-              ))}
+          <div className="panel-list p-3">
+            <div className="flex items-baseline justify-between">
+              <span className="text-[11.5px] text-[#a1a1aa]">
+                {attendance.overall.label}
+              </span>
+              <NumberTicker
+                value={attendance.overall.total}
+                className="font-heading text-[22px] leading-none font-bold text-white"
+              />
             </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {attendanceRows.map((row, index) => (
-                  <span
-                    key={row.label}
-                    className="inline-flex items-center gap-1.5 text-[#a1a1aa]"
-                  >
-                    <span
-                      className="size-2 rounded-full"
-                      style={{
-                        backgroundColor:
-                          SECTOR_COLORS[index % SECTOR_COLORS.length],
-                      }}
-                      aria-hidden="true"
-                    />
-                    {row.label}
-                    <b className="font-heading tabular-nums text-white">
-                      {formatCount(row.value)}
-                    </b>
-                  </span>
-                ))}
-              </div>
-              <span className="text-[#8f8f8f]">
-                Total{' '}
-                <b className="font-heading tabular-nums text-white">
-                  {formatCount(attendanceTotal)}
+            <div className="mt-3 space-y-3">
+              {attendance.days.map((day) => {
+                const total = Math.max(1, day.total);
+                return (
+                  <div key={day.id}>
+                    <div className="flex items-baseline justify-between text-[11.5px]">
+                      <span className="text-[#d4d4d8]">{day.label}</span>
+                      <NumberTicker
+                        value={day.total}
+                        className="font-heading text-[13px] font-semibold text-white"
+                      />
+                    </div>
+                    <div className="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-full bg-[#232329]">
+                      <span
+                        className="h-full bg-[var(--accent-pink)]"
+                        style={{ width: `${(day.ugm / total) * 100}%` }}
+                      />
+                      <span
+                        className="h-full bg-[#3f3f46]"
+                        style={{ width: `${(day.nonUgm / total) * 100}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#a1a1aa]">
+                      <span>
+                        UGM{' '}
+                        <b className="font-heading font-semibold tabular-nums text-[#e4e4e7]">
+                          {formatCount(day.ugm)}
+                        </b>
+                      </span>
+                      <span>
+                        Non-UGM{' '}
+                        <b className="font-heading font-semibold tabular-nums text-[#e4e4e7]">
+                          {formatCount(day.nonUgm)}
+                        </b>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[11px] text-[#a1a1aa]">
+              <span>
+                UGM{' '}
+                <b className="font-heading font-medium tabular-nums text-white">
+                  {formatCount(attendance.overall.ugm)}
+                </b>
+              </span>
+              <span>
+                Non-UGM{' '}
+                <b className="font-heading font-medium tabular-nums text-white">
+                  {formatCount(attendance.overall.nonUgm)}
                 </b>
               </span>
             </div>
