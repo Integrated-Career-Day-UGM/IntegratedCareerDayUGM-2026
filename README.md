@@ -21,6 +21,7 @@ Static, read-only site for **UGM Integrated Career Days** at GIK UGM: an interac
 venue map, day schedules, walk-in interviews, company openings, poster galleries, and
 a "Moments" photo tunnel. Everything is generated from YAML/JSON in the repo — no
 backend, no runtime database.
+
 ---
 
 ## Quick start
@@ -118,9 +119,9 @@ flowchart LR
     M --> IM --> G
   end
 
-  subgraph Originals (downloads)
+  subgraph Originals["Originals (downloads)"]
     R2P["prepare-r2-posters"]
-    T[".tmp/r2-staging/orig/<companyId>"]
+    T[".tmp/r2-staging/orig/#lt;companyId#gt;"]
     R["Cloudflare R2<br/>posters.icdugm26.app"]
     R2P --> T --> R
   end
@@ -182,7 +183,7 @@ flowchart LR
   end
 
   subgraph Lake
-    R2["R2 raw<br/>jobfair/raw/client_date=YYYY-MM-DD/&lt;event_id&gt;.json"]
+    R2["R2 raw<br/>jobfair/raw/client_date=YYYY-MM-DD/#lt;event_id#gt;.json"]
     D["MotherDuck (DuckDB)<br/>read_json_auto from R2<br/>view mart_jobfair: dedupe event_id<br/>cap 40 plays/player · cleanse"]
   end
 
